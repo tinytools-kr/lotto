@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="당첨이 어려운 조합만 걸러내는 로또 6/45 번호 필터">
+<title>로또 번호 필터</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F3EFE6;
+    --card:#FFFDF8;
+    --ink:#1F2220;
+    --muted:#7A766B;
+    --line:#E3DDCE;
+    --red:#D8232A;
+    --red-deep:#B31B21;
+    --red-soft:#FBE9E7;
+    --ok:#2F7D4F;
+    --ball-1:#F7C21B;
+    --ball-2:#5BB8EA;
+    --ball-3:#F0605D;
+    --ball-4:#9A9A9A;
+    --ball-5:#9CCB3B;
+    --shadow:0 1px 0 rgba(0,0,0,.04), 0 8px 24px -12px rgba(60,40,10,.25);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;}
+  body{
+    background:
+      radial-gradient(1200px 500px at 85% -10%, #FFFFFF 0%, transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:'IBM Plex Sans KR',system-ui,sans-serif;
+    min-height:100vh;
+    padding:clamp(12px,2.2vw,28px);
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:980px;margin:0 auto;}
+
+  /* ───── 헤더 ───── */
+  header{
+    display:flex;align-items:flex-end;justify-content:space-between;gap:16px;
+    margin-bottom:clamp(10px,1.6vw,18px);flex-wrap:wrap;
+  }
+  .brand .tag{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;
+    letter-spacing:.14em;color:var(--red);
+  }
+  .brand h1{margin:2px 0 0;font-size:clamp(20px,2.6vw,26px);font-weight:700;letter-spacing:-.02em;}
+  .brand p{margin:4px 0 0;font-size:13px;color:var(--muted);}
+  .status{
+    display:inline-flex;align-items:center;gap:7px;
+    font-size:12px;color:var(--muted);
+    background:var(--card);border:1px solid var(--line);border-radius:999px;
+    padding:6px 12px;
+  }
+  .status i{width:7px;height:7px;border-radius:50%;background:#C9C3B3;display:block;}
+  .status.ok{color:var(--ok);} .status.ok i{background:var(--ok);}
+  .status.fail{color:var(--red);} .status.fail i{background:var(--red);}
+
+  /* ───── 레이아웃 ───── */
+  .layout{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:clamp(12px,1.8vw,20px);align-items:start;}
+  @media (max-width:760px){.layout{grid-template-columns:1fr;}}
+
+  .panel{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    box-shadow:var(--shadow);overflow:hidden;
+  }
+  .panel-head{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:11px 16px;border-bottom:1px solid var(--line);
+  }
+  .panel-head h2{margin:0;font-size:13px;font-weight:600;letter-spacing:-.01em;}
+  .panel-head .sub{font-size:12px;color:var(--muted);}
+  .link-btn{
+    background:none;border:none;padding:4px 6px;margin:-4px -6px;
+    font:inherit;font-size:12px;font-weight:500;color:var(--red);cursor:pointer;border-radius:6px;
+  }
+  .link-btn:hover{background:var(--red-soft);}
+  .link-btn:disabled{color:#BDB7A8;cursor:default;background:none;}
+
+  /* ───── 기표용지 (제외수 선택) ───── */
+  .slip{padding:14px 16px 6px;}
+  .slip-grid{
+    display:grid;grid-template-columns:repeat(7,1fr);gap:7px 6px;
+  }
+  .cell{
+    position:relative;aspect-ratio:1/0.82;
+    border:1.5px solid #E7B9B6;background:#fff;color:var(--red-deep);
+    font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:clamp(12px,1.3vw,14px);
+    border-radius:7px;cursor:pointer;padding:0;
+    transition:transform .08s ease, background .12s ease, color .12s ease, border-color .12s ease;
+  }
+  .cell:hover{border-color:var(--red);background:var(--red-soft);}
+  .cell:active{transform:scale(.94);}
+  .cell:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+  .cell[aria-pressed="true"]{
+    background:var(--ink);border-color:var(--ink);color:#fff;
+  }
+  .cell[aria-pressed="true"]::after{
+    content:"";position:absolute;left:18%;right:18%;top:50%;height:1.5px;background:var(--red);
+    transform:rotate(-20deg);
+  }
+  .slip-foot{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:6px 16px 12px;font-size:12px;color:var(--muted);
+  }
+  .slip-foot b{color:var(--ink);font-weight:600;}
+
+  /* ───── 설정 ───── */
+  .opts{padding:4px 16px 16px;border-top:1px dashed var(--line);}
+  .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;}
+  .opt + .opt{border-top:1px solid var(--line);}
+  .opt .t{font-size:13px;font-weight:500;}
+  .opt .d{font-size:12px;color:var(--muted);margin-top:2px;}
+  .switch{position:relative;width:40px;height:23px;flex:none;}
+  .switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1;}
+  .switch .track{position:absolute;inset:0;background:#D8D2C2;border-radius:999px;transition:.15s;}
+  .switch .track::before{
+    content:"";position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:.15s;
+  }
+  .switch input:checked + .track{background:var(--red);}
+  .switch input:checked + .track::before{transform:translateX(17px);}
+  .switch input:disabled{cursor:not-allowed;}
+  .switch input:disabled + .track{opacity:.45;}
+  .switch input:focus-visible + .track{outline:2px solid var(--ink);outline-offset:2px;}
+
+  .seg{display:inline-flex;background:#EEE9DC;border-radius:10px;padding:3px;gap:2px;}
+  .seg button{
+    border:none;background:none;width:34px;height:28px;border-radius:7px;
+    font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:13px;color:var(--muted);cursor:pointer;
+  }
+  .seg button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.15);}
+
+  .go{
+    display:block;width:calc(100% - 32px);margin:0 16px 16px;
+    padding:13px 0;border:none;border-radius:12px;
+    background:var(--red);color:#fff;
+    font:inherit;font-size:15px;font-weight:700;letter-spacing:-.01em;cursor:pointer;
+    box-shadow:0 6px 14px -6px rgba(216,35,42,.7);
+    transition:transform .08s ease, background .12s ease;
+  }
+  .go:hover:not(:disabled){background:var(--red-deep);}
+  .go:active:not(:disabled){transform:translateY(1px);}
+  .go:disabled{background:#CFC8B8;box-shadow:none;cursor:not-allowed;}
+  .go:focus-visible{outline:2px solid var(--ink);outline-offset:3px;}
+
+  /* ───── 결과 ───── */
+  .results{padding:14px 16px;display:flex;flex-direction:column;gap:9px;min-height:260px;}
+  .empty{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+    color:var(--muted);font-size:13px;text-align:center;padding:36px 12px;
+    border:1.5px dashed var(--line);border-radius:12px;
+  }
+  .empty .dots{display:flex;gap:6px;}
+  .empty .dots span{width:22px;height:22px;border-radius:50%;background:#EAE4D5;}
+  .ticket{
+    display:flex;align-items:center;gap:12px;
+    background:#fff;border:1px solid var(--line);border-radius:12px;
+    padding:9px 10px 9px 12px;
+    animation:rise .32s ease both;
+  }
+  .ticket .lbl{
+    font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:13px;color:var(--red);
+    width:18px;flex:none;
+  }
+  .balls{display:flex;gap:clamp(5px,1vw,9px);flex:1;flex-wrap:wrap;}
+  .ball{
+    width:clamp(32px,4.2vw,40px);height:clamp(32px,4.2vw,40px);border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:clamp(13px,1.6vw,15px);
+    color:#1F2220;
+    box-shadow:inset 0 -3px 0 rgba(0,0,0,.14), inset 0 2px 0 rgba(255,255,255,.35);
+  }
+  .b1{background:var(--ball-1);}
+  .b2{background:var(--ball-2);}
+  .b3{background:var(--ball-3);color:#fff;}
+  .b4{background:var(--ball-4);color:#fff;}
+  .b5{background:var(--ball-5);}
+  .copy{
+    flex:none;border:1px solid var(--line);background:var(--card);border-radius:8px;
+    font:inherit;font-size:12px;font-weight:500;color:var(--muted);padding:6px 10px;cursor:pointer;
+  }
+  .copy:hover{color:var(--ink);border-color:#CFC8B8;}
+  .copy.done{color:var(--ok);border-color:var(--ok);}
+  @keyframes rise{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  @media (prefers-reduced-motion:reduce){.ticket{animation:none;} .cell,.go{transition:none;}}
+
+  .rules{padding:0 16px 14px;display:flex;flex-wrap:wrap;gap:6px;}
+  .rules span{
+    font-size:11.5px;color:var(--muted);background:#F5F1E7;border:1px solid var(--line);
+    border-radius:999px;padding:3px 9px;
+  }
+  .rules-title{padding:0 16px 8px;font-size:12px;color:var(--muted);}
+
+  footer{margin-top:14px;text-align:center;font-size:12px;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="brand">
+      <div class="tag">LOTTO 6/45</div>
+      <h1>로또 번호 필터</h1>
+      <p>당첨 가능한 숫자를 찾지 않고, 당첨이 어려운 조합만 걸러냅니다.</p>
+    </div>
+    <div id="status" class="status"><i></i><span>데이터 확인 중…</span></div>
+  </header>
+
+  <main class="layout">
+
+    <!-- 왼쪽: 제외수 + 옵션 -->
+    <section class="panel" aria-label="설정">
+      <div class="panel-head">
+        <h2>이번 회차 제외수</h2>
+        <button class="link-btn" id="clearBtn" disabled>전체 해제</button>
+      </div>
+      <div class="slip">
+        <div class="slip-grid" id="grid"></div>
+      </div>
+      <div class="slip-foot">
+        <span>내가 산 용지에서 낙첨 예상 번호를 눌러 제외</span>
+        <span><b id="exCount">0</b>개</span>
+      </div>
+
+      <div class="opts">
+        <div class="opt">
+          <div>
+            <div class="t">출현 빈도 가중치</div>
+            <div class="d">역대 1등 번호 기준 · 기본 꺼짐</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="weight" disabled aria-label="출현 빈도 가중치">
+            <span class="track"></span>
+          </label>
+        </div>
+        <div class="opt">
+          <div>
+            <div class="t">생성 세트 수</div>
+            <div class="d">최대 5게임</div>
+          </div>
+          <div class="seg" id="seg" role="group" aria-label="생성 세트 수">
+            <button data-n="1" aria-pressed="false">1</button>
+            <button data-n="2" aria-pressed="false">2</button>
+            <button data-n="3" aria-pressed="false">3</button>
+            <button data-n="4" aria-pressed="false">4</button>
+            <button data-n="5" aria-pressed="true">5</button>
+          </div>
+        </div>
+      </div>
+
+      <button class="go" id="go">번호 생성</button>
+    </section>
+
+    <!-- 오른쪽: 결과 -->
+    <section class="panel" aria-label="결과" aria-live="polite">
+      <div class="panel-head">
+        <h2>추천 번호</h2>
+        <button class="link-btn" id="copyAll" disabled>전체 복사</button>
+      </div>
+      <div class="results" id="results">
+        <div class="empty">
+          <div class="dots"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div>왼쪽에서 <b>번호 생성</b>을 누르면 여기에 표시됩니다</div>
+        </div>
+      </div>
+      <div class="rules-title">적용 중인 제외 규칙</div>
+      <div class="rules">
+        <span>합계 90 이하·210 이상</span>
+        <span>홀짝 6:0 / 0:6</span>
+        <span>연속수 4개 이상</span>
+        <span>같은 구간 4개 이상</span>
+        <span>기표용지 한 줄 4개 이상</span>
+        <span>등차수열</span>
+        <span>최근 10회 동일 조합</span>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>재미와 참고용이며 당첨을 보장하지 않습니다.</footer>
+</div>
+
+<script>
+(function(){
+  const DATA_URL = "https://smok95.github.io/lotto/results/all.json";
+  const CACHE_KEY = "lotto_history_v2";
+  const CACHE_MS = 12 * 60 * 60 * 1000;
+
+  const $ = id => document.getElementById(id);
+  const grid = $('grid'), exCountEl = $('exCount'), clearBtn = $('clearBtn');
+  const statusEl = $('status'), statusText = statusEl.querySelector('span');
+  const weightEl = $('weight'), seg = $('seg'), goBtn = $('go');
+  const resultsEl = $('results'), copyAllBtn = $('copyAll');
+
+  let excluded = new Set();
+  let setCount = 5;
+  let history = null;
+  let lastSets = [];
+
+  /* ───── 제외수 그리드 (실물 용지 7열) ───── */
+  for (let n = 1; n <= 45; n++) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cell';
+    b.textContent = n;
+    b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-label', n + '번 제외');
+    b.addEventListener('click', () => {
+      if (excluded.has(n)) excluded.delete(n); else excluded.add(n);
+      b.setAttribute('aria-pressed', excluded.has(n) ? 'true' : 'false');
+      refreshControls();
+    });
+    grid.appendChild(b);
+  }
+  clearBtn.addEventListener('click', () => {
+    excluded.clear();
+    grid.querySelectorAll('.cell').forEach(c => c.setAttribute('aria-pressed', 'false'));
+    refreshControls();
+  });
+
+  seg.addEventListener('click', e => {
+    const btn = e.target.closest('button'); if (!btn) return;
+    setCount = +btn.dataset.n;
+    seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === btn ? 'true' : 'false'));
+  });
+
+  function refreshControls(){
+    exCountEl.textContent = excluded.size;
+    clearBtn.disabled = excluded.size === 0;
+    const tooMany = 45 - excluded.size < 12;
+    goBtn.disabled = tooMany;
+    goBtn.textContent = tooMany ? '제외수가 너무 많아요 (최대 33개)' : '번호 생성';
+  }
+
+  /* ───── 데이터 로드 (localStorage 캐시) ───── */
+  function setStatus(kind, text){
+    statusEl.className = 'status ' + kind;
+    statusText.textContent = text;
+  }
+  function readCache(){
+    try {
+      const raw = localStorage.getItem(CACHE_KEY);
+      if (!raw) return null;
+      const c = JSON.parse(raw);
+      return (Date.now() - c.fetchedAt < CACHE_MS) ? c : null;
+    } catch(e){ return null; }
+  }
+  function writeCache(h){
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(h)); } catch(e){}
+  }
+  function ready(ok){
+    if (ok && history) {
+      setStatus('ok', `1회~${history.latestNo}회 데이터 연결됨`);
+      weightEl.disabled = false;
+    } else {
+      setStatus('fail', '데이터 연결 실패 · 가중치/최근 10회 검사 꺼짐');
+      weightEl.disabled = true; weightEl.checked = false;
+    }
+  }
+  async function loadHistory(){
+    const cached = readCache();
+    if (cached) { history = cached; ready(true); return; }
+    try {
+      const res = await fetch(DATA_URL);
+      if (!res.ok) throw new Error(res.status);
+      const raw = await res.json();
+      const draws = raw.map(d => [d.draw_no, d.numbers]).sort((a,b) => a[0]-b[0]);
+      const freq = {}; for (let n=1;n<=45;n++) freq[n]=0;
+      draws.forEach(([,nums]) => nums.forEach(n => freq[n]++));
+      history = { draws, latestNo: draws[draws.length-1][0], freq, fetchedAt: Date.now() };
+      writeCache(history);
+      ready(true);
+    } catch(e){ ready(false); }
+  }
+
+  /* ───── 필터 ───── */
+  function passes(nums, recent){
+    const s = [...nums].sort((a,b)=>a-b);
+
+    const odd = s.filter(n => n%2===1).length;
+    if (odd === 0 || odd === 6) return false;
+
+    const sum = s.reduce((a,b)=>a+b,0);
+    if (sum <= 90 || sum >= 210) return false;
+
+    let run = 1, maxRun = 1;
+    for (let i=1;i<6;i++){
+      if (s[i] === s[i-1]+1){ run++; if (run>maxRun) maxRun=run; } else run = 1;
+    }
+    if (maxRun >= 4) return false;
+
+    const zone = [0,0,0,0,0];
+    s.forEach(n => zone[n<=9?0:n<=19?1:n<=29?2:n<=39?3:4]++);
+    if (zone.some(c => c >= 4)) return false;
+
+    const row = [0,0,0,0,0,0,0];
+    s.forEach(n => row[Math.floor((n-1)/7)]++);
+    if (row.some(c => c >= 4)) return false;
+
+    const d = s[1]-s[0];
+    if (s.every((v,i) => i===0 || v-s[i-1] === d)) return false;
+
+    if (recent.length){
+      const key = s.join(',');
+      if (recent.includes(key)) return false;
+    }
+    return true;
+  }
+
+  function sampleUniform(pool){
+    const a = pool.slice(), out = [];
+    for (let i=0;i<6;i++){
+      const k = Math.floor(Math.random()*a.length);
+      out.push(a.splice(k,1)[0]);
+    }
+    return out;
+  }
+  function sampleWeighted(pool, freq){
+    let a = pool.map(n => ({n, w: Math.max(freq[n]||1,1)}));
+    const out = [];
+    for (let i=0;i<6;i++){
+      const total = a.reduce((x,o)=>x+o.w,0);
+      let r = Math.random()*total, k = 0;
+      for (; k<a.length-1; k++){ r -= a[k].w; if (r <= 0) break; }
+      out.push(a.splice(k,1)[0].n);
+    }
+    return out;
+  }
+  function makeOne(pool, weighted, recent, freq, seen){
+    for (let t=0;t<20000;t++){
+      const c = weighted ? sampleWeighted(pool, freq) : sampleUniform(pool);
+      if (!passes(c, recent)) continue;
+      const sorted = c.sort((a,b)=>a-b);
+      const key = sorted.join(',');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      return sorted;
+    }
+    return null;
+  }
+
+  const ballCls = n => n<=10?'b1':n<=20?'b2':n<=30?'b3':n<=40?'b4':'b5';
+
+  /* ───── 렌더 ───── */
+  function render(sets){
+    resultsEl.innerHTML = '';
+    lastSets = sets;
+    copyAllBtn.disabled = sets.length === 0;
+
+    if (!sets.length){
+      resultsEl.innerHTML = '<div class="empty"><div>조건을 만족하는 조합을 찾지 못했어요.<br>제외수를 줄여 보세요.</div></div>';
+      return;
+    }
+    sets.forEach((s, i) => {
+      const t = document.createElement('div');
+      t.className = 'ticket';
+      t.style.animationDelay = (i*45) + 'ms';
+
+      const lbl = document.createElement('span');
+      lbl.className = 'lbl'; lbl.textContent = String.fromCharCode(65+i);
+
+      const balls = document.createElement('div');
+      balls.className = 'balls';
+      s.forEach(n => {
+        const b = document.createElement('div');
+        b.className = 'ball ' + ballCls(n);
+        b.textContent = n;
+        balls.appendChild(b);
+      });
+
+      const cp = document.createElement('button');
+      cp.type = 'button'; cp.className = 'copy'; cp.textContent = '복사';
+      cp.addEventListener('click', () => copyText(s.join(', '), cp));
+
+      t.append(lbl, balls, cp);
+      resultsEl.appendChild(t);
+    });
+  }
+
+  function copyText(text, btn){
+    const done = () => {
+      const old = btn.textContent;
+      btn.textContent = '복사됨'; btn.classList.add('done');
+      setTimeout(() => { btn.textContent = old; btn.classList.remove('done'); }, 1200);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+    } else fallbackCopy(text, done);
+  }
+  function fallbackCopy(text, cb){
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); cb(); } catch(e){}
+    document.body.removeChild(ta);
+  }
+  copyAllBtn.addEventListener('click', () => {
+    const text = lastSets.map((s,i) => String.fromCharCode(65+i) + '  ' + s.join(', ')).join('\n');
+    copyText(text, copyAllBtn);
+  });
+
+  goBtn.addEventListener('click', () => {
+    const pool = [];
+    for (let n=1;n<=45;n++) if (!excluded.has(n)) pool.push(n);
+
+    const weighted = !weightEl.disabled && weightEl.checked;
+    const freq = history ? history.freq : {};
+    const recent = history
+      ? history.draws.slice(-10).map(([,nums]) => [...nums].sort((a,b)=>a-b).join(','))
+      : [];
+
+    const seen = new Set(), sets = [];
+    for (let i=0;i<setCount;i++){
+      const s = makeOne(pool, weighted, recent, freq, seen);
+      if (s) sets.push(s);
+    }
+    render(sets);
+  });
+
+  // 초기값: 5세트 선택 상태로 시작
+  seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === String(setCount) ? 'true' : 'false'));
+  refreshControls();
+  loadHistory();
+})();
+</script>
+</body>
+</html>
