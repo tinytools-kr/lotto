@@ -115,10 +115,14 @@ nav i.ic{width:22px;height:22px}
 nav button:not(.on) i.ic{filter:grayscale(1);opacity:.6}
 .stage.wheel{height:270px;background:#f7f6f2}
 .wheelbox{width:250px;height:250px;position:relative}
-.wheelrot{width:100%;height:100%;transition:transform 3.2s cubic-bezier(.12,.7,.18,1)}
+.wheelrot{width:100%;height:100%}
 .wheelrot svg{width:100%;height:100%;display:block}
-.dart{opacity:0}
-.dart.hit{animation:dart .28s cubic-bezier(.3,1.4,.6,1) forwards}
+.dartfly{position:absolute;left:50%;top:4px;width:25.3px;margin-left:-12.65px;pointer-events:none;opacity:0;z-index:3}
+.dartfly.go{animation:dartfly .22s cubic-bezier(.4,0,1,1) forwards}
+@keyframes dartfly{from{opacity:1;transform:translateY(-120px) scale(1.4)}to{opacity:1;transform:translateY(0) scale(1)}}
+.pin{position:absolute;left:50%;top:24px;margin-left:-9px;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:14px solid #ffd23f;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4));z-index:2}
+.stage.wheel{height:310px}
+#g-house .wheelbox{width:280px;height:280px}
 @keyframes dart{from{opacity:0;transform:translateY(-70px)}to{opacity:1;transform:translateY(0)}}
 .sec.win{filter:brightness(1.15) saturate(1.3)}
 .digits{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
@@ -167,7 +171,7 @@ nav button.on .ic{filter:none;opacity:1}
 /* PC는 넓게 */
 @media (min-width:900px){
   .wrap{max-width:980px}
-  #tab-num .grid2{display:grid;grid-template-columns:1fr 360px;gap:18px;align-items:start}
+  #tab-num .grid2{display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}
   .cell{font-size:8px}
   .glabel{font-size:13px}
   #tab-game .games4{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
@@ -241,20 +245,6 @@ i.ic.slipic{border-radius:3px;width:.9em;height:1.1em;background:#fff7f7;border:
     <div class="grid2">
       <div>
         <div class="card">
-          <div class="stat"><span id="stCash"></span><span id="stSlip"></span></div>
-          <div class="row" style="margin-top:10px">
-            <button class="btn ghost" id="fill1">1칸 칠하기<br><span class="muted"><i class="ic coin"></i> 1,000</span></button>
-            <button class="btn" id="fillAll">남은 칸 모두 칠하기<br><span style="opacity:.7;font-weight:500;font-size:13px" id="fillAllCost"></span></button>
-          </div>
-          <div id="needBox" style="margin-top:8px"></div>
-          <div style="margin-top:12px" id="slipBox"></div>
-          <div class="lines" id="lines"></div>
-          <button class="btn ghost" id="copyBtn" style="margin-top:8px;display:none">이 용지 번호 복사</button>
-          <div class="done" id="doneBox"></div>
-        </div>
-      </div>
-      <div>
-        <div class="card">
           <h3>고정수 · 제외수 <span class="muted" style="font-weight:500">(선택)</span></h3>
           <div class="seg" id="pickMode">
             <button class="on" data-m="fix">고정수 (꼭 넣기)</button>
@@ -265,6 +255,20 @@ i.ic.slipic{border-radius:3px;width:.9em;height:1.1em;background:#fff7f7;border:
           <div class="row" style="margin-top:8px"><button class="btn ghost" id="pickClear" style="padding:9px">모두 지우기</button></div>
           <div class="muted" style="margin-top:8px">고정수는 5개까지 고를 수 있어요. 고른 번호는 이번 회차에만 적용돼요.</div>
           <label class="switch"><span>출현 빈도 반영 <span class="muted">(과거 1등 번호에 많이 나온 숫자를 조금 더 자주)</span></span><input type="checkbox" id="optFreq"></label>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="stat"><span id="stCash"></span><span id="stSlip"></span></div>
+          <div class="row" id="fillRow" style="margin-top:10px">
+            <button class="btn ghost" id="fill1">1칸 칠하기<br><span class="muted"><i class="ic coin"></i> 1,000</span></button>
+            <button class="btn" id="fillAll">남은 칸 모두 칠하기<br><span style="opacity:.7;font-weight:500;font-size:13px" id="fillAllCost"></span></button>
+          </div>
+          <div id="needBox" style="margin-top:8px"></div>
+          <div style="margin-top:12px" id="slipBox"></div>
+          <div class="lines" id="lines"></div>
+          <button class="btn ghost" id="copyBtn" style="margin-top:8px;display:none">이 용지 번호 복사</button>
+          <div class="done" id="doneBox"></div>
         </div>
       </div>
     </div>
@@ -296,11 +300,11 @@ i.ic.slipic{border-radius:3px;width:.9em;height:1.1em;background:#fff7f7;border:
       </div>
 
       <div class="card gcard" id="g-house">
-        <h3>주택복권 원판 <span>한 방에 최대 5칸</span></h3>
-        <div class="stage wheel"><div class="wheelbox"><div class="wheelrot" id="wheelRot"></div></div></div>
+        <h3>주택복권 원판 <span>돌리고, 눌러서 화살 쏘기</span></h3>
+        <div class="stage wheel"><div class="wheelbox"><div class="pin"></div><div class="dartfly" id="dartFly"></div><div class="wheelrot" id="wheelRot"></div></div></div>
         <div class="legend" id="legend"></div>
         <div class="result" id="houseRes"></div>
-        <button class="btn" id="housePlay">원판 돌리고 화살 쏘기</button>
+        <button class="btn" id="housePlay">원판 돌리기</button>
       </div>
 
       <div class="card gcard" id="g-scratch">
@@ -651,7 +655,7 @@ function renderSlip(popIdx){
     $("slipBox").innerHTML = slipHTML([null,null,null,null,null], null, '빈 용지');
     $("lines").style.display = "none"; $("copyBtn").style.display = "none";
   } else {
-    $("slipBox").innerHTML = '<div class="empty-note">빈 용지가 없어요.<br>게임에서 빈 용지를 만들어 오세요.</div><button class="btn blue" id="goGame">게임하러 가기</button>';
+    $("slipBox").innerHTML = '<div class="empty-note">아직 빈 용지가 없어요.<br>빈 용지는 게임에서 만들 수 있어요.</div><button class="btn blue" id="goGame">게임하러 가기</button>';
     $("goGame").onclick = function(){ go("game"); };
     $("lines").style.display = "none"; $("copyBtn").style.display = "none";
   }
@@ -670,8 +674,7 @@ function renderNumState(){
   var a=S.active, left = a ? a.games.filter(function(x){return !x;}).length : (S.blank>0?5:0);
   $("stCash").innerHTML = IC_C + " 캐시 " + fmt(S.cash);
   $("stSlip").innerHTML = IC_S + " 빈 용지 " + S.blank + "장" + (a ? " · 칠하는 중 1장" : "");
-  $("fill1").disabled = left === 0;
-  $("fillAll").disabled = left === 0;
+  $("fillRow").style.display = left === 0 ? "none" : "flex";
   $("fillAllCost").innerHTML = left ? IC_C + " " + fmt(left*1000) : "칠할 칸이 없어요";
   var nb = $("needBox");
   if (left > 0 && S.cash < 1000){
@@ -693,7 +696,7 @@ $("copyBtn").onclick = function(){ if (S.active) copyText(slipText(S.active)); }
 /* ---------- 칸 칠하기 (캐시 1,000 = 1칸) ---------- */
 function fill(count){
   if (!S.active){
-    if (S.blank <= 0){ toast("빈 용지가 없어요. 게임에서 만들어 오세요"); return; }
+    if (S.blank <= 0){ toast("빈 용지가 없어요. 빈 용지는 게임에서 만들 수 있어요"); return; }
     S.blank -= 1; S.active = {round:nextRound, games:[null,null,null,null,null], fix:[]};
   }
   var empty=[]; S.active.games.forEach(function(g,i){ if (!g) empty.push(i); });
@@ -782,48 +785,81 @@ document.querySelectorAll("#g-dice [data-pick]").forEach(function(b){
   };
 });
 
-/* 주택복권 원판: 10칸, 칸 크기(각도) = 나올 확률. 화살이 꽂힌 자리로 결과가 정해짐 */
-var WHEEL = [ // 시계 방향 순서
-  {v:1, p:10,  c:"#3b82f6"}, {v:0, p:14.6, c:"#e5e7eb"},
-  {v:2, p:7,   c:"#22c55e"}, {v:0, p:14.6, c:"#d1d5db"},
-  {v:3, p:5,   c:"#f59e0b"}, {v:0, p:14.6, c:"#e5e7eb"},
-  {v:4, p:3,   c:"#ef4444"}, {v:0, p:14.6, c:"#d1d5db"},
-  {v:5, p:2,   c:"#a855f7"}, {v:0, p:14.6, c:"#e5e7eb"}
+/* 주택복권 원판: 똑같은 크기 10칸 (1~5칸 + 꽝 5개, 각 10%).
+   1번 누르면 돌고, 2번 누르면 맨 위(노란 핀) 자리에 화살이 꽂힘 → 그 칸이 결과 */
+var WHEEL = [
+  {v:1,c:"#3b82f6"},{v:0,c:"#ffffff"},{v:2,c:"#22c55e"},{v:0,c:"#fff4d6"},{v:3,c:"#f59e0b"},
+  {v:0,c:"#ffffff"},{v:4,c:"#ef4444"},{v:0,c:"#fff4d6"},{v:5,c:"#a855f7"},{v:0,c:"#ffffff"}
 ];
-(function(){ var a=0; WHEEL.forEach(function(s){ s.a0=a; a+=s.p*3.6; s.a1=a; }); })();
-var wheelAngle = 0;
+var DART_SVG = '<svg viewBox="0 0 44 120" xmlns="http://www.w3.org/2000/svg">'
+  + '<defs><linearGradient id="dtip" x1="0" x2="1"><stop offset="0" stop-color="#9ca3af"/><stop offset=".5" stop-color="#f9fafb"/><stop offset="1" stop-color="#6b7280"/></linearGradient>'
+  + '<linearGradient id="dbar" x1="0" x2="1"><stop offset="0" stop-color="#7f1d1d"/><stop offset=".45" stop-color="#ef4444"/><stop offset="1" stop-color="#7f1d1d"/></linearGradient></defs>'
+  + '<path d="M17 4 L27 4 L32 30 L12 30 Z" fill="#ffd23f" stroke="#b45309" stroke-width="1.5"/>'      // 깃(위)
+  + '<path d="M6 0 L22 22 L38 0 L38 14 L22 34 L6 14 Z" fill="#facc15" stroke="#b45309" stroke-width="1.5" opacity=".95"/>'
+  + '<rect x="19.5" y="28" width="5" height="22" rx="2" fill="#374151"/>'                                // 샤프트
+  + '<rect x="16" y="48" width="12" height="34" rx="5" fill="url(#dbar)"/>'                              // 몸통
+  + '<rect x="16" y="56" width="12" height="3" fill="#fde68a" opacity=".8"/><rect x="16" y="66" width="12" height="3" fill="#fde68a" opacity=".8"/>'
+  + '<path d="M18 82 L26 82 L22.6 118 L21.4 118 Z" fill="url(#dtip)"/>'                                 // 바늘
+  + '</svg>';
+$("dartFly").innerHTML = DART_SVG;
+var wAng = 0, wSpeed = 0, wRAF = null, wLast = 0, wMode = "idle"; // idle | spin | stop
 function buildWheel(){
-  var svg='<svg viewBox="-160 -160 320 320" xmlns="http://www.w3.org/2000/svg"><circle r="128" fill="#1d1d1f"/>';
+  var svg='<svg viewBox="-195 -195 390 390" xmlns="http://www.w3.org/2000/svg">';
+  svg+='<defs><radialGradient id="hub"><stop offset="0" stop-color="#fff6c4"/><stop offset=".6" stop-color="#ffd23f"/><stop offset="1" stop-color="#c98200"/></radialGradient></defs>';
+  svg+='<circle r="140" fill="#1d1d1f"/><circle r="132" fill="#2b2b2e"/>';
   WHEEL.forEach(function(s,i){
-    var r=120, a0=(s.a0-90)*Math.PI/180, a1=(s.a1-90)*Math.PI/180, large=(s.a1-s.a0)>180?1:0;
-    svg+='<path class="sec" id="sec'+i+'" d="M0 0 L'+(r*Math.cos(a0)).toFixed(2)+' '+(r*Math.sin(a0)).toFixed(2)+' A'+r+' '+r+' 0 '+large+' 1 '+(r*Math.cos(a1)).toFixed(2)+' '+(r*Math.sin(a1)).toFixed(2)+' Z" fill="'+s.c+'" stroke="#fff" stroke-width="2"/>';
-    var mid=(s.a0+s.a1)/2, label=s.v?s.v+"칸":"꽝", fs=s.v?(s.p>=5?20:s.p>=3?15:12):22;
-    svg+='<text transform="rotate('+mid+') translate(0,-'+(s.v?92:80)+')" text-anchor="middle" dominant-baseline="central" font-size="'+fs+'" font-weight="900" fill="'+(s.v?'#fff':'#9ca3af')+'">'+label+'</text>';
+    var r=126, a0=(i*36-18-90)*Math.PI/180, a1=(i*36+18-90)*Math.PI/180;
+    svg+='<path class="sec" id="sec'+i+'" d="M0 0 L'+(r*Math.cos(a0)).toFixed(2)+' '+(r*Math.sin(a0)).toFixed(2)+' A'+r+' '+r+' 0 0 1 '+(r*Math.cos(a1)).toFixed(2)+' '+(r*Math.sin(a1)).toFixed(2)+' Z" fill="'+s.c+'" stroke="#1d1d1f" stroke-width="2"/>';
+    var label = s.v ? s.v+'칸' : '꽝';
+    svg+='<text transform="rotate('+(i*36)+') translate(0,-88)" text-anchor="middle" dominant-baseline="central" font-size="'+(s.v?24:22)+'" font-weight="900" fill="'+(s.v?'#fff':'#c0c0c0')+'"'+(s.v?' stroke="rgba(0,0,0,.25)" stroke-width="3" style="paint-order:stroke"':'')+'>'+label+'</text>';
   });
-  svg+='<circle r="22" fill="#fff" stroke="#1d1d1f" stroke-width="4"/><circle r="7" fill="#1d1d1f"/>';
-  svg+='<g id="dartRot"><g class="dart" id="dart"><line x1="0" y1="-62" x2="0" y2="-152" stroke="#3b2a1a" stroke-width="5" stroke-linecap="round"/><path d="M0 -50 L-8 -66 L8 -66 Z" fill="#444"/><path d="M0 -128 L-12 -150 L-3 -150 L0 -140 L3 -150 L12 -150 Z" fill="#ef4444"/></g></g></svg>';
+  for (var j=0;j<20;j++) svg+='<circle transform="rotate('+(j*18)+') translate(0,-136)" r="3.2" fill="'+(j%2?'#ffd23f':'#fff')+'"/>';
+  svg+='<circle r="26" fill="url(#hub)" stroke="#1d1d1f" stroke-width="4"/><circle r="8" fill="#1d1d1f"/>';
+  svg+='<g id="dartRot" style="display:none"><g transform="translate(-17.6,-189) scale(.8)">'+DART_SVG.replace(/<svg[^>]*>|<\/svg>/g,"").replace(/id="dtip"/,'id="dtip2"').replace(/id="dbar"/,'id="dbar2"').replace(/url\(#dtip\)/,"url(#dtip2)").replace(/url\(#dbar\)/,"url(#dbar2)")+'</g></g>';
+  svg+='</svg>';
   $("wheelRot").innerHTML = svg;
-  $("legend").innerHTML = WHEEL.filter(function(s){return s.v;}).map(function(s){ return '<span><b style="background:'+s.c+'"></b>'+s.v+'칸 '+s.p+'%</span>'; }).join("") + '<span><b style="background:#d1d5db"></b>꽝 73%</span>';
+  $("legend").innerHTML = WHEEL.filter(function(s){return s.v;}).map(function(s){ return '<span><b style="background:'+s.c+'"></b>'+s.v+'칸</span>'; }).join("") + '<span><b style="background:#e5e7eb"></b>꽝 5개</span><span>· 칸마다 10%</span>';
 }
 buildWheel();
+function wheelLoop(t){
+  var dt = Math.min(0.05, (t - wLast) / 1000); wLast = t;
+  wAng = (wAng + wSpeed*dt) % 360;
+  $("wheelRot").style.transform = "rotate("+wAng+"deg)";
+  if (wMode === "stop"){
+    wSpeed *= Math.pow(0.22, dt);                       // 서서히 멈춤
+    if (wSpeed < 8){ wSpeed = 0; wMode = "idle"; wRAF = null; houseDone(); return; }
+  }
+  wRAF = requestAnimationFrame(wheelLoop);
+}
+var houseHit = null;
+function houseDone(){
+  var s = WHEEL[houseHit];
+  $("sec"+houseHit).classList.add("win");
+  if (s.v){ say($("houseRes"),"win","화살이 "+s.v+"칸에 꽂혔어요! +"+s.v+"칸"); addCells(s.v); }
+  else say($("houseRes"),"lose","꽝 · 한 번 더!");
+  $("housePlay").textContent = "원판 돌리기"; $("housePlay").disabled = false; busy.house = false;
+}
 $("housePlay").onclick = function(){
-  if (busy.house) return; busy.house = true;
-  var ang = rnd()*360, hit = 0;                    // 화살이 꽂히는 자리(원판 기준 각도)
-  for (var i=0;i<WHEEL.length;i++) if (ang >= WHEEL[i].a0 && ang < WHEEL[i].a1){ hit = i; break; }
-  var s = WHEEL[hit], dart = $("dart");
-  say($("houseRes"),"","");
-  document.querySelectorAll(".sec").forEach(function(x){ x.classList.remove("win"); });
-  dart.classList.remove("hit"); void dart.getBoundingClientRect();
-  $("dartRot").setAttribute("transform","rotate("+ang.toFixed(2)+")");
-  wheelAngle += 360*6 + rint(360);
-  $("wheelRot").style.transform = "rotate("+wheelAngle+"deg)";
-  setTimeout(function(){ dart.classList.add("hit"); }, 700);
-  setTimeout(function(){
-    $("sec"+hit).classList.add("win");
-    if (s.v){ say($("houseRes"),"win","화살이 "+s.v+"칸에 꽂혔어요! +"+s.v+"칸"); addCells(s.v); }
-    else say($("houseRes"),"lose","꽝 · 한 번 더!");
-    busy.house = false;
-  }, 3300);
+  if (wMode === "idle"){
+    if (busy.house) return; busy.house = true;
+    document.querySelectorAll(".sec").forEach(function(x){ x.classList.remove("win"); });
+    $("dartRot").style.display = "none"; say($("houseRes"),"","");
+    wSpeed = 560 + rint(120); wMode = "spin"; wLast = performance.now();
+    if (!wRAF) wRAF = requestAnimationFrame(wheelLoop);
+    $("housePlay").textContent = "🎯 화살 쏘기!";
+  } else if (wMode === "spin"){
+    $("housePlay").disabled = true;
+    var fly = $("dartFly"); fly.classList.remove("go"); void fly.offsetWidth; fly.classList.add("go");
+    setTimeout(function(){
+      // 꽂히는 순간 맨 위(핀) 아래에 있는 칸 = 결과
+      var local = ((360 - wAng) % 360 + 360) % 360;
+      houseHit = Math.floor(((local + 18) % 360) / 36);
+      $("dartRot").setAttribute("transform","rotate("+local.toFixed(2)+")");
+      $("dartRot").style.display = "";
+      fly.classList.remove("go");
+      wMode = "stop";
+    }, 220);
+  }
 };
 
 /* 긁는 복권: 꽝 70 / 1칸 15 / 2칸 7 / 3칸 4 / 4칸 2.5 / 5칸 1.5 (%) */
