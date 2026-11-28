@@ -301,7 +301,7 @@ i.ic.slipic{border-radius:3px;width:.9em;height:1.1em;background:#fff7f7;border:
 
       <div class="card gcard" id="g-house">
         <h3>주택복권 원판 <span>돌리고, 눌러서 화살 쏘기</span></h3>
-        <div class="stage wheel"><div class="wheelbox"><div class="pin"></div><div class="dartfly" id="dartFly"></div><div class="wheelrot" id="wheelRot"></div></div></div>
+        <div class="stage wheel"><div class="wheelbox"><div class="dartfly" id="dartFly"></div><div class="wheelrot" id="wheelRot"></div></div></div>
         <div class="legend" id="legend"></div>
         <div class="result" id="houseRes"></div>
         <button class="btn" id="housePlay">원판 돌리기</button>
@@ -792,14 +792,8 @@ var WHEEL = [
   {v:0,c:"#ffffff"},{v:4,c:"#ef4444"},{v:0,c:"#fff4d6"},{v:5,c:"#a855f7"},{v:0,c:"#ffffff"}
 ];
 var DART_SVG = '<svg viewBox="0 0 44 120" xmlns="http://www.w3.org/2000/svg">'
-  + '<defs><linearGradient id="dtip" x1="0" x2="1"><stop offset="0" stop-color="#9ca3af"/><stop offset=".5" stop-color="#f9fafb"/><stop offset="1" stop-color="#6b7280"/></linearGradient>'
-  + '<linearGradient id="dbar" x1="0" x2="1"><stop offset="0" stop-color="#7f1d1d"/><stop offset=".45" stop-color="#ef4444"/><stop offset="1" stop-color="#7f1d1d"/></linearGradient></defs>'
-  + '<path d="M17 4 L27 4 L32 30 L12 30 Z" fill="#ffd23f" stroke="#b45309" stroke-width="1.5"/>'      // 깃(위)
-  + '<path d="M6 0 L22 22 L38 0 L38 14 L22 34 L6 14 Z" fill="#facc15" stroke="#b45309" stroke-width="1.5" opacity=".95"/>'
-  + '<rect x="19.5" y="28" width="5" height="22" rx="2" fill="#374151"/>'                                // 샤프트
-  + '<rect x="16" y="48" width="12" height="34" rx="5" fill="url(#dbar)"/>'                              // 몸통
-  + '<rect x="16" y="56" width="12" height="3" fill="#fde68a" opacity=".8"/><rect x="16" y="66" width="12" height="3" fill="#fde68a" opacity=".8"/>'
-  + '<path d="M18 82 L26 82 L22.6 118 L21.4 118 Z" fill="url(#dtip)"/>'                                 // 바늘
+  + '<line x1="22" y1="2" x2="22" y2="96" stroke="#111" stroke-width="5" stroke-linecap="round"/>'   // 화살대
+  + '<path d="M22 119 L11 90 L33 90 Z" fill="#111"/>'                                               // 화살촉
   + '</svg>';
 $("dartFly").innerHTML = DART_SVG;
 var wAng = 0, wSpeed = 0, wRAF = null, wLast = 0, wMode = "idle"; // idle | spin | stop
