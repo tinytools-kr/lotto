@@ -2,531 +2,809 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="당첨이 어려운 조합만 걸러내는 로또 6/45 번호 필터">
-<title>로또 번호 필터</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>로또번호추천 베타</title>
+<meta name="description" content="로또 용지 무늬로 받아 보는 이번 주 번호">
+<meta property="og:title" content="로또번호추천 베타">
+<meta property="og:description" content="로또 용지 무늬로 받아 보는 이번 주 번호">
+<meta name="theme-color" content="#ffffff">
+<!-- Cloudflare Web Analytics: 토큰 발급 후 아래 줄의 주석을 풀고 YOUR_TOKEN을 바꿔 넣으세요 -->
+<!-- <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "YOUR_TOKEN"}'></script> -->
 <style>
-  :root{
-    --bg:#F3EFE6;
-    --card:#FFFDF8;
-    --ink:#1F2220;
-    --muted:#7A766B;
-    --line:#E3DDCE;
-    --red:#D8232A;
-    --red-deep:#B31B21;
-    --red-soft:#FBE9E7;
-    --ok:#2F7D4F;
-    --ball-1:#F7C21B;
-    --ball-2:#5BB8EA;
-    --ball-3:#F0605D;
-    --ball-4:#9A9A9A;
-    --ball-5:#9CCB3B;
-    --shadow:0 1px 0 rgba(0,0,0,.04), 0 8px 24px -12px rgba(60,40,10,.25);
-  }
-  *{box-sizing:border-box;}
-  html,body{margin:0;}
-  body{
-    background:
-      radial-gradient(1200px 500px at 85% -10%, #FFFFFF 0%, transparent 60%),
-      var(--bg);
-    color:var(--ink);
-    font-family:'IBM Plex Sans KR',system-ui,sans-serif;
-    min-height:100vh;
-    padding:clamp(12px,2.2vw,28px);
-    -webkit-font-smoothing:antialiased;
-  }
-  .app{max-width:980px;margin:0 auto;}
+:root{
+  --bg:#f6f5f2; --card:#fff; --ink:#1d1d1f; --sub:#6e6e73; --line:#e4e2dc;
+  --slip:#fff7f7; --slipline:#e8a3a3; --slipink:#c45a5a; --mark:#111;
+  --accent:#2f6fed; --good:#1a8f4c; --bad:#c23b3b; --gold:#b8860b;
+  --tabh:58px; --noteh:34px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;}
+body{padding-bottom:calc(var(--tabh) + var(--noteh) + env(safe-area-inset-bottom))}
+button{font:inherit;cursor:pointer;border:none}
+button:disabled{opacity:.4;cursor:default}
+.wrap{max-width:480px;margin:0 auto;padding:0 14px}
 
-  /* ───── 헤더 ───── */
-  header{
-    display:flex;align-items:flex-end;justify-content:space-between;gap:16px;
-    margin-bottom:clamp(10px,1.6vw,18px);flex-wrap:wrap;
-  }
-  .brand .tag{
-    font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;
-    letter-spacing:.14em;color:var(--red);
-  }
-  .brand h1{margin:2px 0 0;font-size:clamp(20px,2.6vw,26px);font-weight:700;letter-spacing:-.02em;}
-  .brand p{margin:4px 0 0;font-size:13px;color:var(--muted);}
-  .status{
-    display:inline-flex;align-items:center;gap:7px;
-    font-size:12px;color:var(--muted);
-    background:var(--card);border:1px solid var(--line);border-radius:999px;
-    padding:6px 12px;
-  }
-  .status i{width:7px;height:7px;border-radius:50%;background:#C9C3B3;display:block;}
-  .status.ok{color:var(--ok);} .status.ok i{background:var(--ok);}
-  .status.fail{color:var(--red);} .status.fail i{background:var(--red);}
+/* 상단 */
+header{position:sticky;top:0;z-index:20;background:rgba(246,245,242,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hrow{display:flex;align-items:center;justify-content:space-between;height:54px}
+.brand{font-weight:800;font-size:17px;letter-spacing:-.3px}
+.brand small{font-size:11px;font-weight:700;color:#fff;background:var(--ink);border-radius:5px;padding:2px 5px;margin-left:5px;vertical-align:2px}
+.wallets{display:flex;gap:6px}
+.wal{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:5px 10px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;position:relative;white-space:nowrap}
+.inapp{display:none;font-size:12px;color:#7a5b00;background:#fff6d6;border-radius:8px;padding:7px 10px;margin:8px 0 0}
 
-  /* ───── 레이아웃 ───── */
-  .layout{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:clamp(12px,1.8vw,20px);align-items:start;}
-  @media (max-width:760px){.layout{grid-template-columns:1fr;}}
+/* 공통 카드 */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+h2{font-size:20px;margin:16px 0 2px;letter-spacing:-.4px}
+h3{font-size:15px;margin:0 0 10px}
+.muted{color:var(--sub);font-size:13px}
+.btn{background:var(--ink);color:#fff;border-radius:12px;padding:13px 14px;font-weight:700;font-size:15px;width:100%}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.blue{background:var(--accent)}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+.seg{display:flex;background:#efeee9;border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;background:transparent;border-radius:8px;padding:8px 0;font-weight:700;font-size:14px;color:var(--sub)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;min-height:24px;margin-top:8px}
+.chip{font-size:12px;font-weight:700;border-radius:12px;padding:3px 8px}
+.chip.fix{background:#e7efff;color:var(--accent)}
+.chip.exc{background:#f1f1f1;color:#777;text-decoration:line-through}
+.switch{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:14px}
+.switch input{width:42px;height:24px;accent-color:var(--ink)}
 
-  .panel{
-    background:var(--card);border:1px solid var(--line);border-radius:16px;
-    box-shadow:var(--shadow);overflow:hidden;
-  }
-  .panel-head{
-    display:flex;align-items:center;justify-content:space-between;gap:8px;
-    padding:11px 16px;border-bottom:1px solid var(--line);
-  }
-  .panel-head h2{margin:0;font-size:13px;font-weight:600;letter-spacing:-.01em;}
-  .panel-head .sub{font-size:12px;color:var(--muted);}
-  .link-btn{
-    background:none;border:none;padding:4px 6px;margin:-4px -6px;
-    font:inherit;font-size:12px;font-weight:500;color:var(--red);cursor:pointer;border-radius:6px;
-  }
-  .link-btn:hover{background:var(--red-soft);}
-  .link-btn:disabled{color:#BDB7A8;cursor:default;background:none;}
+/* 번호 고르기 판 */
+.pick{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px}
+.pick button{aspect-ratio:1;border-radius:8px;background:#f4f3ef;font-weight:700;font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+.pick button.fix{background:var(--accent);color:#fff}
+.pick button.exc{background:#d9d9d9;color:#999;text-decoration:line-through}
 
-  /* ───── 기표용지 (제외수 선택) ───── */
-  .slip{padding:14px 16px 6px;}
-  .slip-grid{
-    display:grid;grid-template-columns:repeat(7,1fr);gap:7px 6px;
-  }
-  .cell{
-    position:relative;aspect-ratio:1/0.82;
-    border:1.5px solid #E7B9B6;background:#fff;color:var(--red-deep);
-    font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:clamp(12px,1.3vw,14px);
-    border-radius:7px;cursor:pointer;padding:0;
-    transition:transform .08s ease, background .12s ease, color .12s ease, border-color .12s ease;
-  }
-  .cell:hover{border-color:var(--red);background:var(--red-soft);}
-  .cell:active{transform:scale(.94);}
-  .cell:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
-  .cell[aria-pressed="true"]{
-    background:var(--ink);border-color:var(--ink);color:#fff;
-  }
-  .cell[aria-pressed="true"]::after{
-    content:"";position:absolute;left:18%;right:18%;top:50%;height:1.5px;background:var(--red);
-    transform:rotate(-20deg);
-  }
-  .slip-foot{
-    display:flex;justify-content:space-between;align-items:center;
-    padding:6px 16px 12px;font-size:12px;color:var(--muted);
-  }
-  .slip-foot b{color:var(--ink);font-weight:600;}
+/* 로또 용지 */
+.slip{background:var(--slip);border:1.5px solid var(--slipline);border-radius:10px;padding:10px 8px 8px;margin-top:4px}
+.sliphead{display:flex;justify-content:space-between;color:var(--slipink);font-weight:800;font-size:12px;margin:0 2px 7px}
+.games{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.game{border:1px solid var(--slipline);border-radius:5px;padding:3px 2px 4px;background:#fff;min-width:0}
+.gg>*{min-width:0;overflow:hidden}
+.glabel{text-align:center;color:var(--slipink);font-weight:800;font-size:11px;margin-bottom:2px}
+.gg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px}
+.cell{aspect-ratio:.62;border:1px solid #efb9b9;border-radius:1.5px;font-size:4.5px;letter-spacing:-.3px;line-height:1;color:var(--slipink);display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.cell.on{background:var(--mark);border-color:var(--mark);color:transparent}
+.cell.on.pop{animation:mark .35s ease-out both}
+@keyframes mark{from{transform:scale(1.8);opacity:0}to{transform:scale(1);opacity:1}}
+.game.empty .cell{opacity:.55}
+.lines{margin-top:10px;background:#fff;border-radius:12px;border:1px solid var(--line);padding:6px 12px}
+.line{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.line:last-child{border-bottom:none}
+.line b{width:18px;color:var(--slipink)}
+.nums{display:flex;gap:6px;flex-wrap:wrap}
+.ball{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff;font-variant-numeric:tabular-nums}
+.b1{background:#e6b422}.b2{background:#3b82d6}.b3{background:#e05555}.b4{background:#8a8a8a}.b5{background:#4caf50}
+.line .ball.fixd{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--accent)}
+.nodata{color:var(--bad)}
 
-  /* ───── 설정 ───── */
-  .opts{padding:4px 16px 16px;border-top:1px dashed var(--line);}
-  .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;}
-  .opt + .opt{border-top:1px solid var(--line);}
-  .opt .t{font-size:13px;font-weight:500;}
-  .opt .d{font-size:12px;color:var(--muted);margin-top:2px;}
-  .switch{position:relative;width:40px;height:23px;flex:none;}
-  .switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1;}
-  .switch .track{position:absolute;inset:0;background:#D8D2C2;border-radius:999px;transition:.15s;}
-  .switch .track::before{
-    content:"";position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;
-    background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:.15s;
-  }
-  .switch input:checked + .track{background:var(--red);}
-  .switch input:checked + .track::before{transform:translateX(17px);}
-  .switch input:disabled{cursor:not-allowed;}
-  .switch input:disabled + .track{opacity:.45;}
-  .switch input:focus-visible + .track{outline:2px solid var(--ink);outline-offset:2px;}
+/* 게임 */
+.gcard h3{display:flex;justify-content:space-between;align-items:center}
+.gcard h3 span{font-size:12px;color:var(--sub);font-weight:600}
+.bets{display:flex;gap:6px;margin:4px 0 10px}
+.bets button{flex:1;background:#f4f3ef;border-radius:10px;padding:9px 0;font-weight:700;font-size:14px}
+.bets button.on{background:var(--ink);color:#fff}
+.stage{height:96px;border-radius:12px;background:#f7f6f2;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;margin-bottom:10px}
+.result{min-height:20px;text-align:center;font-weight:700;font-size:14px;margin-bottom:10px}
+.win{color:var(--good)} .lose{color:var(--bad)} .push{color:var(--sub)}
+.bigball{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:24px;color:#fff;box-shadow:inset -6px -8px 0 rgba(0,0,0,.12)}
+.rolling{animation:roll 1.1s cubic-bezier(.2,.7,.3,1) both}
+@keyframes roll{from{transform:translateX(-240px) rotate(-540deg)}to{transform:translateX(0) rotate(0)}}
+.die{width:64px;height:64px;border-radius:14px;background:#fff;border:2px solid var(--ink);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:8px}
+.die i{width:11px;height:11px;border-radius:50%;background:var(--ink);place-self:center;visibility:hidden}
+.die i.v{visibility:visible}
+.shake{animation:shake .12s linear infinite}
+@keyframes shake{0%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}100%{transform:rotate(-8deg)}}
+.reel{font-size:46px;font-weight:900;font-variant-numeric:tabular-nums;width:70px;height:76px;border-radius:12px;background:#fff;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center}
+.digits{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
+.digits button{background:#f4f3ef;border-radius:10px;padding:10px 0;font-weight:800;font-size:16px}
+.digits button.on{background:var(--ink);color:#fff}
+.scratch{position:relative;height:130px;border-radius:12px;overflow:hidden;background:linear-gradient(135deg,#fffbe8,#ffeec2);margin-bottom:10px;touch-action:none}
+.scratch .prize{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900}
+.scratch .prize .t{font-size:28px}.scratch .prize .s{font-size:13px;color:var(--sub);margin-top:4px}
+.scratch canvas{position:absolute;inset:0;width:100%;height:100%}
+.scratch .cover{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);font-weight:700;background:#ecebe6}
+.table{width:100%;border-collapse:collapse;font-size:12px;color:var(--sub);margin-top:6px}
+.table td{padding:3px 0;border-top:1px solid var(--line)}
+.table td:last-child{text-align:right}
 
-  .seg{display:inline-flex;background:#EEE9DC;border-radius:10px;padding:3px;gap:2px;}
-  .seg button{
-    border:none;background:none;width:34px;height:28px;border-radius:7px;
-    font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:13px;color:var(--muted);cursor:pointer;
-  }
-  .seg button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.15);}
+/* 지갑 */
+.bal{display:flex;justify-content:space-between;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+.bal:last-of-type{border-bottom:none}
+.bal .v{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.amt{display:flex;gap:6px;margin:10px 0}
+.amt button{flex:1;background:#f4f3ef;border-radius:10px;padding:9px 0;font-weight:700;font-size:13px}
+.amt button.on{background:var(--ink);color:#fff}
+.help li{margin:4px 0;font-size:13px;color:var(--sub)}
 
-  .go{
-    display:block;width:calc(100% - 32px);margin:0 16px 16px;
-    padding:13px 0;border:none;border-radius:12px;
-    background:var(--red);color:#fff;
-    font:inherit;font-size:15px;font-weight:700;letter-spacing:-.01em;cursor:pointer;
-    box-shadow:0 6px 14px -6px rgba(216,35,42,.7);
-    transition:transform .08s ease, background .12s ease;
-  }
-  .go:hover:not(:disabled){background:var(--red-deep);}
-  .go:active:not(:disabled){transform:translateY(1px);}
-  .go:disabled{background:#CFC8B8;box-shadow:none;cursor:not-allowed;}
-  .go:focus-visible{outline:2px solid var(--ink);outline-offset:3px;}
+/* 하단 */
+.note{position:fixed;left:0;right:0;bottom:calc(var(--tabh) + env(safe-area-inset-bottom));height:var(--noteh);display:flex;align-items:center;justify-content:center;text-align:center;font-size:10.5px;color:var(--sub);background:var(--bg);border-top:1px solid var(--line);padding:0 10px;z-index:30;line-height:1.3}
+nav{position:fixed;left:0;right:0;bottom:0;height:calc(var(--tabh) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#fff;border-top:1px solid var(--line);display:flex;z-index:30}
+nav button{flex:1;background:none;font-size:12px;font-weight:700;color:var(--sub);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav button .ic{font-size:20px;filter:grayscale(1);opacity:.6}
+nav button.on{color:var(--ink)}
+nav button.on .ic{filter:none;opacity:1}
+.tab{display:none}.tab.on{display:block}
 
-  /* ───── 결과 ───── */
-  .results{padding:14px 16px;display:flex;flex-direction:column;gap:9px;min-height:260px;}
-  .empty{
-    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
-    color:var(--muted);font-size:13px;text-align:center;padding:36px 12px;
-    border:1.5px dashed var(--line);border-radius:12px;
-  }
-  .empty .dots{display:flex;gap:6px;}
-  .empty .dots span{width:22px;height:22px;border-radius:50%;background:#EAE4D5;}
-  .ticket{
-    display:flex;align-items:center;gap:12px;
-    background:#fff;border:1px solid var(--line);border-radius:12px;
-    padding:9px 10px 9px 12px;
-    animation:rise .32s ease both;
-  }
-  .ticket .lbl{
-    font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:13px;color:var(--red);
-    width:18px;flex:none;
-  }
-  .balls{display:flex;gap:clamp(5px,1vw,9px);flex:1;flex-wrap:wrap;}
-  .ball{
-    width:clamp(32px,4.2vw,40px);height:clamp(32px,4.2vw,40px);border-radius:50%;
-    display:flex;align-items:center;justify-content:center;
-    font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:clamp(13px,1.6vw,15px);
-    color:#1F2220;
-    box-shadow:inset 0 -3px 0 rgba(0,0,0,.14), inset 0 2px 0 rgba(255,255,255,.35);
-  }
-  .b1{background:var(--ball-1);}
-  .b2{background:var(--ball-2);}
-  .b3{background:var(--ball-3);color:#fff;}
-  .b4{background:var(--ball-4);color:#fff;}
-  .b5{background:var(--ball-5);}
-  .copy{
-    flex:none;border:1px solid var(--line);background:var(--card);border-radius:8px;
-    font:inherit;font-size:12px;font-weight:500;color:var(--muted);padding:6px 10px;cursor:pointer;
-  }
-  .copy:hover{color:var(--ink);border-color:#CFC8B8;}
-  .copy.done{color:var(--ok);border-color:var(--ok);}
-  @keyframes rise{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
-  @media (prefers-reduced-motion:reduce){.ticket{animation:none;} .cell,.go{transition:none;}}
+/* 알림·광고·숫자 튀어오르기 */
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%) translateY(-20px);background:var(--ink);color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;font-weight:700;opacity:0;transition:.3s;z-index:60;max-width:90%;text-align:center;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.ad{position:fixed;inset:0;background:#111;color:#fff;z-index:80;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+.ad.show{display:flex}
+.ad .t{font-size:22px;font-weight:800;margin-bottom:8px}
+.ad .s{font-size:15px;opacity:.8}
+.ad .c{font-size:60px;font-weight:900;margin-top:28px;font-variant-numeric:tabular-nums}
+.floatnum{position:fixed;z-index:90;font-weight:900;font-size:34px;color:var(--good);pointer-events:none;left:50%;top:45%;transform:translate(-50%,-50%);animation:floatup 1.6s ease-out forwards;text-shadow:0 2px 0 #fff}
+@keyframes floatup{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}18%{transform:translate(-50%,-50%) scale(1.25);opacity:1}35%{transform:translate(-50%,-50%) scale(1)}100%{transform:translate(-50%,-210%) scale(1);opacity:0}}
+.bump{animation:bump .5s ease-out}
+@keyframes bump{50%{transform:scale(1.12)}}
 
-  .rules{padding:0 16px 14px;display:flex;flex-wrap:wrap;gap:6px;}
-  .rules span{
-    font-size:11.5px;color:var(--muted);background:#F5F1E7;border:1px solid var(--line);
-    border-radius:999px;padding:3px 9px;
-  }
-  .rules-title{padding:0 16px 8px;font-size:12px;color:var(--muted);}
-
-  footer{margin-top:14px;text-align:center;font-size:12px;color:var(--muted);}
+/* PC는 넓게 */
+@media (min-width:900px){
+  .wrap{max-width:980px}
+  #tab-num .grid2{display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}
+  .cell{font-size:8px}
+  .glabel{font-size:13px}
+  #tab-game .games4{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+  #tab-wallet .card{max-width:560px}
+}
 </style>
 </head>
 <body>
-<div class="app">
 
-  <header>
-    <div class="brand">
-      <div class="tag">LOTTO 6/45</div>
-      <h1>로또 번호 필터</h1>
-      <p>당첨 가능한 숫자를 찾지 않고, 당첨이 어려운 조합만 걸러냅니다.</p>
+<header>
+  <div class="wrap">
+    <div class="hrow">
+      <div class="brand">로또번호추천<small>베타</small></div>
+      <div class="wallets">
+        <div class="wal" id="wGame">🪙 0</div>
+        <div class="wal" id="wLotto">🎱 0</div>
+      </div>
     </div>
-    <div id="status" class="status"><i></i><span>데이터 확인 중…</span></div>
-  </header>
+  </div>
+</header>
 
-  <main class="layout">
+<main class="wrap">
+  <div class="inapp" id="inapp">카카오톡 안에서 열면 기록이 크롬과 따로 저장될 수 있어요. 매번 같은 곳에서 열어 주세요.</div>
 
-    <!-- 왼쪽: 제외수 + 옵션 -->
-    <section class="panel" aria-label="설정">
-      <div class="panel-head">
-        <h2>이번 회차 제외수</h2>
-        <button class="link-btn" id="clearBtn" disabled>전체 해제</button>
-      </div>
-      <div class="slip">
-        <div class="slip-grid" id="grid"></div>
-      </div>
-      <div class="slip-foot">
-        <span>내가 산 용지에서 낙첨 예상 번호를 눌러 제외</span>
-        <span><b id="exCount">0</b>개</span>
-      </div>
-
-      <div class="opts">
-        <div class="opt">
-          <div>
-            <div class="t">출현 빈도 가중치</div>
-            <div class="d">역대 1등 번호 기준 · 기본 꺼짐</div>
+  <!-- 번호 -->
+  <section class="tab on" id="tab-num">
+    <h2>이번 주 추천 <span id="roundLabel"></span></h2>
+    <div class="muted" id="dataState">당첨번호 불러오는 중…</div>
+    <div class="grid2">
+      <div>
+        <div class="card">
+          <h3>고정수 · 제외수 <span class="muted" style="font-weight:500">(선택)</span></h3>
+          <div class="seg" id="pickMode">
+            <button class="on" data-m="fix">고정수 (꼭 넣기)</button>
+            <button data-m="exc">제외수 (빼기)</button>
           </div>
-          <label class="switch">
-            <input type="checkbox" id="weight" disabled aria-label="출현 빈도 가중치">
-            <span class="track"></span>
-          </label>
-        </div>
-        <div class="opt">
-          <div>
-            <div class="t">생성 세트 수</div>
-            <div class="d">최대 5게임</div>
-          </div>
-          <div class="seg" id="seg" role="group" aria-label="생성 세트 수">
-            <button data-n="1" aria-pressed="false">1</button>
-            <button data-n="2" aria-pressed="false">2</button>
-            <button data-n="3" aria-pressed="false">3</button>
-            <button data-n="4" aria-pressed="false">4</button>
-            <button data-n="5" aria-pressed="true">5</button>
-          </div>
+          <div class="pick" id="pick"></div>
+          <div class="chips" id="pickChips"></div>
+          <div class="row" style="margin-top:8px"><button class="btn ghost" id="pickClear" style="padding:9px">모두 지우기</button></div>
+          <div class="muted" style="margin-top:8px">고정수는 5개까지 고를 수 있어요. 고른 번호는 이번 회차에만 적용돼요.</div>
+          <label class="switch"><span>출현 빈도 반영 <span class="muted">(과거 1등 번호에 많이 나온 숫자를 조금 더 자주)</span></span><input type="checkbox" id="optFreq"></label>
         </div>
       </div>
-
-      <button class="go" id="go">번호 생성</button>
-    </section>
-
-    <!-- 오른쪽: 결과 -->
-    <section class="panel" aria-label="결과" aria-live="polite">
-      <div class="panel-head">
-        <h2>추천 번호</h2>
-        <button class="link-btn" id="copyAll" disabled>전체 복사</button>
-      </div>
-      <div class="results" id="results">
-        <div class="empty">
-          <div class="dots"><span></span><span></span><span></span><span></span><span></span><span></span></div>
-          <div>왼쪽에서 <b>번호 생성</b>을 누르면 여기에 표시됩니다</div>
+      <div>
+        <div class="card">
+          <div class="row">
+            <button class="btn ghost" id="buy1">1게임 받기<br><span class="muted">🎱 1,000</span></button>
+            <button class="btn" id="buy5">한 장 받기 (5게임)<br><span style="opacity:.7;font-weight:500;font-size:13px">🎱 5,000</span></button>
+          </div>
+          <div id="needEx" style="display:none;margin-top:8px"><button class="btn blue" id="goEx">게임머니로 교환하기</button></div>
+          <div style="margin-top:12px" id="slipBox"></div>
+          <div class="lines" id="lines"></div>
+          <button class="btn ghost" id="copyBtn" style="margin-top:8px;display:none">번호 복사</button>
         </div>
       </div>
-      <div class="rules-title">적용 중인 제외 규칙</div>
-      <div class="rules">
-        <span>합계 90 이하·210 이상</span>
-        <span>홀짝 6:0 / 0:6</span>
-        <span>연속수 4개 이상</span>
-        <span>같은 구간 4개 이상</span>
-        <span>기표용지 한 줄 4개 이상</span>
-        <span>등차수열</span>
-        <span>최근 10회 동일 조합</span>
+    </div>
+  </section>
+
+  <!-- 게임 -->
+  <section class="tab" id="tab-game">
+    <h2>미니게임</h2>
+    <div class="muted">🪙 게임머니로 즐겨요. 따면 100,000 넘는 만큼 🎱 로또머니로 바꿀 수 있어요.</div>
+    <div class="games4">
+      <div class="card gcard" id="g-odd">
+        <h3>구슬 홀짝 <span>맞히면 ×2</span></h3>
+        <div class="bets" data-g="odd"></div>
+        <div class="stage" id="oddStage"><div class="muted">추첨기에서 구슬이 굴러 나와요</div></div>
+        <div class="result" id="oddRes"></div>
+        <div class="row"><button class="btn" data-pick="1">홀</button><button class="btn" data-pick="0">짝</button></div>
+        <div class="muted" style="margin-top:8px">구슬은 1~44번이에요 (홀 22개 · 짝 22개).</div>
       </div>
-    </section>
 
-  </main>
+      <div class="card gcard" id="g-dice">
+        <h3>주사위 하이로우 <span>맞히면 ×2</span></h3>
+        <div class="bets" data-g="dice"></div>
+        <div class="stage"><div class="die" id="die"></div></div>
+        <div class="result" id="diceRes"></div>
+        <div class="row"><button class="btn" data-pick="lo">로우 (1~3)</button><button class="btn" data-pick="hi">하이 (4~6)</button></div>
+      </div>
 
-  <footer>재미와 참고용이며 당첨을 보장하지 않습니다.</footer>
+      <div class="card gcard" id="g-house">
+        <h3>주택복권 <span>맞히면 ×10</span></h3>
+        <div class="bets" data-g="house"></div>
+        <div class="digits" id="digits"></div>
+        <div class="stage"><div class="reel" id="reel">?</div></div>
+        <div class="result" id="houseRes"></div>
+        <button class="btn" id="housePlay">추첨하기</button>
+      </div>
+
+      <div class="card gcard" id="g-scratch">
+        <h3>긁는 복권 <span>한 장 🪙 1,000</span></h3>
+        <div class="scratch" id="scratch">
+          <div class="prize"><div class="t" id="prizeT"></div><div class="s" id="prizeS"></div></div>
+          <canvas id="scCanvas"></canvas>
+          <div class="cover" id="scCover">아래 버튼을 눌러 한 장 사세요</div>
+        </div>
+        <div class="result" id="scRes"></div>
+        <div class="row"><button class="btn" id="scBuy">한 장 사기</button><button class="btn ghost" id="scAll" disabled>한 번에 긁기</button></div>
+        <table class="table">
+          <tr><td>꽝</td><td>0</td></tr>
+          <tr><td>본전</td><td>1,000</td></tr>
+          <tr><td>2배</td><td>2,000</td></tr>
+          <tr><td>5배</td><td>5,000</td></tr>
+          <tr><td>대박</td><td>35,000</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 지갑 -->
+  <section class="tab" id="tab-wallet">
+    <h2>지갑</h2>
+    <div class="card">
+      <div class="bal"><span>🪙 게임머니</span><span class="v" id="vGame">0</span></div>
+      <div class="bal"><span>🎱 로또머니</span><span class="v" id="vLotto">0</span></div>
+    </div>
+
+    <div class="card">
+      <h3>🪙 → 🎱 교환하기</h3>
+      <div class="muted">게임머니는 100,000을 넘는 만큼만 바꿀 수 있어요. 로또머니는 게임머니로 바꿀 수 없어요.</div>
+      <div style="margin-top:10px;font-weight:700">지금 바꿀 수 있는 양: <span id="exAvail">0</span></div>
+      <div class="amt" id="exAmt"></div>
+      <button class="btn" id="exGo">교환하기</button>
+    </div>
+
+    <div class="card">
+      <h3>📢 광고 보고 게임머니 채우기</h3>
+      <div class="muted">한 번에 최대 50,000, 게임머니가 100,000이 될 때까지만 채워져요.</div>
+      <div style="margin-top:10px"><button class="btn blue" id="adGo">광고 보기</button></div>
+    </div>
+
+    <div class="card">
+      <h3>알아 두세요</h3>
+      <ul class="help" style="padding-left:18px;margin:0">
+        <li>매일 처음 들어오면 🎱 5,000을 드려요.</li>
+        <li>게임머니와 로또머니는 이 앱 안에서만 쓰는 숫자예요. 살 수도, 돈이나 상품으로 바꿀 수도 없어요.</li>
+        <li>기록은 이 브라우저에만 저장돼요. 브라우저를 바꾸거나 기록을 지우면 처음부터 시작해요.</li>
+        <li>폰 홈 화면에 추가하면 앱처럼 쓸 수 있어요. 크롬은 메뉴(⋮) → 홈 화면에 추가, 사파리는 공유 → 홈 화면에 추가.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<div class="note">재미와 참고용이며 당첨을 보장하지 않습니다. 로또 구매는 만 19세 이상만 가능합니다.</div>
+<nav>
+  <button class="on" data-tab="num"><span class="ic">🎱</span>번호</button>
+  <button data-tab="game"><span class="ic">🎲</span>게임</button>
+  <button data-tab="wallet"><span class="ic">👛</span>지갑</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+<div class="ad" id="ad">
+  <div class="t">📢 이 자리는 광고주님 자리입니다</div>
+  <div class="s">대박 나도록 홍보해 드립니다</div>
+  <div class="c" id="adCount">5</div>
 </div>
 
 <script>
 (function(){
-  const DATA_URL = "https://smok95.github.io/lotto/results/all.json";
-  const CACHE_KEY = "lotto_history_v2";
-  const CACHE_MS = 12 * 60 * 60 * 1000;
+"use strict";
 
-  const $ = id => document.getElementById(id);
-  const grid = $('grid'), exCountEl = $('exCount'), clearBtn = $('clearBtn');
-  const statusEl = $('status'), statusText = statusEl.querySelector('span');
-  const weightEl = $('weight'), seg = $('seg'), goBtn = $('go');
-  const resultsEl = $('results'), copyAllBtn = $('copyAll');
+/* ---------- 저장 ---------- */
+var KEY = "lottoRec.v2";
+var START = 100000, BASE = 100000;
+var S = load();
+function load(){
+  var d = null;
+  try { d = JSON.parse(localStorage.getItem(KEY)); } catch(e){}
+  if (!d || typeof d !== "object") d = {};
+  if (typeof d.game !== "number") d.game = START;
+  if (typeof d.lotto !== "number") d.lotto = START;
+  if (!d.picks) d.picks = {round:0, fix:[], exc:[]};
+  if (!d.slip) d.slip = null;
+  return d;
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 
-  let excluded = new Set();
-  let setCount = 5;
-  let history = null;
-  let lastSets = [];
-
-  /* ───── 제외수 그리드 (실물 용지 7열) ───── */
-  for (let n = 1; n <= 45; n++) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'cell';
-    b.textContent = n;
-    b.setAttribute('aria-pressed', 'false');
-    b.setAttribute('aria-label', n + '번 제외');
-    b.addEventListener('click', () => {
-      if (excluded.has(n)) excluded.delete(n); else excluded.add(n);
-      b.setAttribute('aria-pressed', excluded.has(n) ? 'true' : 'false');
-      refreshControls();
-    });
-    grid.appendChild(b);
+/* ---------- 도우미 ---------- */
+function $(id){ return document.getElementById(id); }
+function fmt(n){ return Math.round(n).toLocaleString("ko-KR"); }
+function rint(n){ // 0..n-1, crypto 사용
+  if (window.crypto && crypto.getRandomValues){
+    var a = new Uint32Array(1), lim = Math.floor(4294967296 / n) * n;
+    do { crypto.getRandomValues(a); } while (a[0] >= lim);
+    return a[0] % n;
   }
-  clearBtn.addEventListener('click', () => {
-    excluded.clear();
-    grid.querySelectorAll('.cell').forEach(c => c.setAttribute('aria-pressed', 'false'));
-    refreshControls();
+  return Math.floor(Math.random() * n);
+}
+var toastT;
+function toast(msg){
+  var t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(function(){ t.classList.remove("show"); }, 2400);
+}
+function ballClass(n){ return n<=10?"b1":n<=20?"b2":n<=30?"b3":n<=40?"b4":"b5"; }
+function kstDate(){ var d = new Date(Date.now() + 9*3600e3); return d.toISOString().slice(0,10); }
+
+/* ---------- 지갑 표시 (숫자 따르륵) ---------- */
+var shown = {game:S.game, lotto:S.lotto};
+function renderWallet(animate){
+  ["game","lotto"].forEach(function(k){
+    var target = S[k], from = shown[k];
+    var top = $(k==="game"?"wGame":"wLotto"), big = $(k==="game"?"vGame":"vLotto");
+    var icon = k==="game"?"🪙 ":"🎱 ";
+    if (!animate || from === target){
+      shown[k] = target; top.textContent = icon + fmt(target); big.textContent = fmt(target); return;
+    }
+    var t0 = performance.now(), dur = 900;
+    top.classList.remove("bump"); void top.offsetWidth; top.classList.add("bump");
+    (function step(now){
+      var p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      var v = from + (target - from) * e;
+      top.textContent = icon + fmt(v); big.textContent = fmt(v);
+      if (p < 1) requestAnimationFrame(step); else shown[k] = target;
+    })(t0);
   });
+  updateButtons();
+}
+function floatNum(text){
+  var f = document.createElement("div"); f.className = "floatnum"; f.textContent = text;
+  document.body.appendChild(f); setTimeout(function(){ f.remove(); }, 1700);
+}
 
-  seg.addEventListener('click', e => {
-    const btn = e.target.closest('button'); if (!btn) return;
-    setCount = +btn.dataset.n;
-    seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === btn ? 'true' : 'false'));
+/* ---------- 탭 ---------- */
+var tabs = document.querySelectorAll("nav button");
+function go(tab){
+  tabs.forEach(function(b){ b.classList.toggle("on", b.dataset.tab === tab); });
+  document.querySelectorAll(".tab").forEach(function(s){ s.classList.toggle("on", s.id === "tab-" + tab); });
+  window.scrollTo(0,0);
+}
+tabs.forEach(function(b){ b.onclick = function(){ go(b.dataset.tab); }; });
+
+/* ---------- 회차 · 당첨번호 데이터 ---------- */
+var DRAW1 = Date.UTC(2002,11,7,11,45); // 1회 추첨: 2002-12-07 20:45 KST
+var WEEK = 7*24*3600e3;
+function calcLastRound(){ return Math.floor((Date.now() - DRAW1) / WEEK) + 1; }
+var history = [];          // [{no, nums:[6]}] 1회~직전 회차
+var dataOK = false;
+var nextRound = calcLastRound() + 1;
+
+function parseData(d){
+  var arr = Array.isArray(d) ? d : (d && (d.results || d.data)) || Object.values(d || {});
+  var out = [];
+  arr.forEach(function(r){
+    if (!r) return;
+    var no = r.draw_no || r.drwNo || r.round;
+    var nums = r.numbers || r.nums;
+    if (!nums && r.drwtNo1) nums = [r.drwtNo1,r.drwtNo2,r.drwtNo3,r.drwtNo4,r.drwtNo5,r.drwtNo6];
+    if (no && Array.isArray(nums) && nums.length >= 6){
+      out.push({no:+no, nums:nums.slice(0,6).map(Number).sort(function(a,b){return a-b;})});
+    }
   });
-
-  function refreshControls(){
-    exCountEl.textContent = excluded.size;
-    clearBtn.disabled = excluded.size === 0;
-    const tooMany = 45 - excluded.size < 12;
-    goBtn.disabled = tooMany;
-    goBtn.textContent = tooMany ? '제외수가 너무 많아요 (최대 33개)' : '번호 생성';
-  }
-
-  /* ───── 데이터 로드 (localStorage 캐시) ───── */
-  function setStatus(kind, text){
-    statusEl.className = 'status ' + kind;
-    statusText.textContent = text;
-  }
-  function readCache(){
-    try {
-      const raw = localStorage.getItem(CACHE_KEY);
-      if (!raw) return null;
-      const c = JSON.parse(raw);
-      return (Date.now() - c.fetchedAt < CACHE_MS) ? c : null;
-    } catch(e){ return null; }
-  }
-  function writeCache(h){
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify(h)); } catch(e){}
-  }
-  function ready(ok){
-    if (ok && history) {
-      setStatus('ok', `1회~${history.latestNo}회 데이터 연결됨`);
-      weightEl.disabled = false;
-    } else {
-      setStatus('fail', '데이터 연결 실패 · 가중치/최근 10회 검사 꺼짐');
-      weightEl.disabled = true; weightEl.checked = false;
-    }
-  }
-  async function loadHistory(){
-    const cached = readCache();
-    if (cached) { history = cached; ready(true); return; }
-    try {
-      const res = await fetch(DATA_URL);
-      if (!res.ok) throw new Error(res.status);
-      const raw = await res.json();
-      const draws = raw.map(d => [d.draw_no, d.numbers]).sort((a,b) => a[0]-b[0]);
-      const freq = {}; for (let n=1;n<=45;n++) freq[n]=0;
-      draws.forEach(([,nums]) => nums.forEach(n => freq[n]++));
-      history = { draws, latestNo: draws[draws.length-1][0], freq, fetchedAt: Date.now() };
-      writeCache(history);
-      ready(true);
-    } catch(e){ ready(false); }
-  }
-
-  /* ───── 필터 ───── */
-  function passes(nums, recent){
-    const s = [...nums].sort((a,b)=>a-b);
-
-    const odd = s.filter(n => n%2===1).length;
-    if (odd === 0 || odd === 6) return false;
-
-    const sum = s.reduce((a,b)=>a+b,0);
-    if (sum <= 90 || sum >= 210) return false;
-
-    let run = 1, maxRun = 1;
-    for (let i=1;i<6;i++){
-      if (s[i] === s[i-1]+1){ run++; if (run>maxRun) maxRun=run; } else run = 1;
-    }
-    if (maxRun >= 4) return false;
-
-    const zone = [0,0,0,0,0];
-    s.forEach(n => zone[n<=9?0:n<=19?1:n<=29?2:n<=39?3:4]++);
-    if (zone.some(c => c >= 4)) return false;
-
-    const row = [0,0,0,0,0,0,0];
-    s.forEach(n => row[Math.floor((n-1)/7)]++);
-    if (row.some(c => c >= 4)) return false;
-
-    const d = s[1]-s[0];
-    if (s.every((v,i) => i===0 || v-s[i-1] === d)) return false;
-
-    if (recent.length){
-      const key = s.join(',');
-      if (recent.includes(key)) return false;
-    }
-    return true;
-  }
-
-  function sampleUniform(pool){
-    const a = pool.slice(), out = [];
-    for (let i=0;i<6;i++){
-      const k = Math.floor(Math.random()*a.length);
-      out.push(a.splice(k,1)[0]);
-    }
-    return out;
-  }
-  function sampleWeighted(pool, freq){
-    let a = pool.map(n => ({n, w: Math.max(freq[n]||1,1)}));
-    const out = [];
-    for (let i=0;i<6;i++){
-      const total = a.reduce((x,o)=>x+o.w,0);
-      let r = Math.random()*total, k = 0;
-      for (; k<a.length-1; k++){ r -= a[k].w; if (r <= 0) break; }
-      out.push(a.splice(k,1)[0].n);
-    }
-    return out;
-  }
-  function makeOne(pool, weighted, recent, freq, seen){
-    for (let t=0;t<20000;t++){
-      const c = weighted ? sampleWeighted(pool, freq) : sampleUniform(pool);
-      if (!passes(c, recent)) continue;
-      const sorted = c.sort((a,b)=>a-b);
-      const key = sorted.join(',');
-      if (seen.has(key)) continue;
-      seen.add(key);
-      return sorted;
-    }
-    return null;
-  }
-
-  const ballCls = n => n<=10?'b1':n<=20?'b2':n<=30?'b3':n<=40?'b4':'b5';
-
-  /* ───── 렌더 ───── */
-  function render(sets){
-    resultsEl.innerHTML = '';
-    lastSets = sets;
-    copyAllBtn.disabled = sets.length === 0;
-
-    if (!sets.length){
-      resultsEl.innerHTML = '<div class="empty"><div>조건을 만족하는 조합을 찾지 못했어요.<br>제외수를 줄여 보세요.</div></div>';
-      return;
-    }
-    sets.forEach((s, i) => {
-      const t = document.createElement('div');
-      t.className = 'ticket';
-      t.style.animationDelay = (i*45) + 'ms';
-
-      const lbl = document.createElement('span');
-      lbl.className = 'lbl'; lbl.textContent = String.fromCharCode(65+i);
-
-      const balls = document.createElement('div');
-      balls.className = 'balls';
-      s.forEach(n => {
-        const b = document.createElement('div');
-        b.className = 'ball ' + ballCls(n);
-        b.textContent = n;
-        balls.appendChild(b);
-      });
-
-      const cp = document.createElement('button');
-      cp.type = 'button'; cp.className = 'copy'; cp.textContent = '복사';
-      cp.addEventListener('click', () => copyText(s.join(', '), cp));
-
-      t.append(lbl, balls, cp);
-      resultsEl.appendChild(t);
+  out.sort(function(a,b){ return a.no - b.no; });
+  return out;
+}
+function loadData(){
+  var ctrl = window.AbortController ? new AbortController() : null;
+  var timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 10000);
+  fetch("https://smok95.github.io/lotto/results/all.json", {cache:"no-cache", signal: ctrl ? ctrl.signal : undefined})
+    .then(function(r){ if (!r.ok) throw 0; return r.json(); })
+    .then(function(d){
+      clearTimeout(timer);
+      history = parseData(d);
+      if (!history.length) throw 0;
+      dataOK = true;
+      var last = history[history.length-1].no;
+      nextRound = Math.max(last + 1, nextRound);
+      $("dataState").textContent = "1~" + last + "회 1등 번호 반영 (보너스 번호 제외)";
+      $("dataState").classList.remove("nodata");
+      $("optFreq").disabled = false;
+      setRound();
+    })
+    .catch(function(){
+      clearTimeout(timer);
+      dataOK = false;
+      $("dataState").textContent = "데이터 연결 실패 · 최근 10회 검사만 꺼지고 나머지 규칙은 그대로 적용돼요";
+      $("dataState").classList.add("nodata");
+      $("optFreq").checked = false; $("optFreq").disabled = true;
     });
-  }
+}
+function setRound(){
+  $("roundLabel").textContent = "· 제" + nextRound + "회";
+  if (S.picks.round !== nextRound){ S.picks = {round:nextRound, fix:[], exc:[]}; save(); renderPick(); }
+  if (S.slip && S.slip.round !== nextRound){ S.slip = null; save(); renderSlip(false); }
+}
 
-  function copyText(text, btn){
-    const done = () => {
-      const old = btn.textContent;
-      btn.textContent = '복사됨'; btn.classList.add('done');
-      setTimeout(() => { btn.textContent = old; btn.classList.remove('done'); }, 1200);
+/* ---------- 엔진 ---------- */
+function rowOf(n){ return Math.floor((n-1)/7); }   // 용지 가로 한 줄 7칸
+function zoneOf(n){ return n<=9?0:n<=19?1:n<=29?2:n<=39?3:4; }
+function passes(c){ // c: 정렬된 6개
+  var odd = 0, sum = 0, run = 1, maxRun = 1, zones = [0,0,0,0,0], rows = [0,0,0,0,0,0,0];
+  for (var i=0;i<6;i++){
+    var n = c[i]; if (n%2) odd++; sum += n; zones[zoneOf(n)]++; rows[rowOf(n)]++;
+    if (i>0){ run = (n === c[i-1]+1) ? run+1 : 1; if (run > maxRun) maxRun = run; }
+  }
+  if (odd === 0 || odd === 6) return false;                 // 홀짝 6:0 / 0:6
+  if (sum <= 90 || sum >= 210) return false;                 // 합계
+  if (maxRun >= 4) return false;                             // 연속수 4개 이상
+  if (Math.max.apply(null, zones) >= 4) return false;        // 같은 구간 4개 이상
+  if (Math.max.apply(null, rows) >= 4) return false;         // 용지 가로 한 줄 4개 이상
+  var d = c[1]-c[0], ap = true;                              // 등차수열 (가로·세로·대각선 마킹 포함)
+  for (var j=2;j<6;j++) if (c[j]-c[j-1] !== d){ ap = false; break; }
+  if (ap) return false;
+  if (dataOK){                                               // 최근 10회 1등과 같은 조합
+    var key = c.join(",");
+    for (var k = history.length-1; k >= Math.max(0, history.length-10); k--)
+      if (history[k].nums.join(",") === key) return false;
+  }
+  return true;
+}
+function weights(){
+  var w = []; for (var n=1;n<=45;n++) w[n] = 1;
+  if ($("optFreq").checked && dataOK){
+    var cnt = []; for (n=1;n<=45;n++) cnt[n] = 0;
+    history.forEach(function(h){ h.nums.forEach(function(x){ cnt[x]++; }); });
+    var avg = history.length * 6 / 45;
+    for (n=1;n<=45;n++) w[n] = Math.max(0.2, cnt[n] / avg); // 평균 대비 비율
+  }
+  return w;
+}
+function draw(fix, exc, avoid){
+  var w = weights(), pool = [];
+  for (var n=1;n<=45;n++) if (fix.indexOf(n) < 0 && exc.indexOf(n) < 0) pool.push(n);
+  var need = 6 - fix.length;
+  if (pool.length < need) return null;
+  for (var t=0; t<30000; t++){
+    var p = pool.slice(), pick = fix.slice();
+    for (var i=0;i<need;i++){
+      var tot = 0; p.forEach(function(x){ tot += w[x]; });
+      var r = (rint(1e9)/1e9) * tot, idx = 0;
+      for (; idx < p.length-1; idx++){ r -= w[p[idx]]; if (r < 0) break; }
+      pick.push(p[idx]); p.splice(idx,1);
+    }
+    pick.sort(function(a,b){return a-b;});
+    if (passes(pick) && avoid.indexOf(pick.join(",")) < 0) return pick;
+  }
+  return null;
+}
+window.__engine = {passes:passes, draw:draw}; // 검증용
+
+/* ---------- 고정수·제외수 판 ---------- */
+var mode = "fix";
+document.querySelectorAll("#pickMode button").forEach(function(b){
+  b.onclick = function(){
+    mode = b.dataset.m;
+    document.querySelectorAll("#pickMode button").forEach(function(x){ x.classList.toggle("on", x === b); });
+  };
+});
+(function(){
+  var g = $("pick");
+  for (var n=1;n<=45;n++){
+    var b = document.createElement("button"); b.textContent = n; b.dataset.n = n;
+    b.onclick = function(){ togglePick(+this.dataset.n); };
+    g.appendChild(b);
+  }
+})();
+function togglePick(n){
+  var P = S.picks, other = mode === "fix" ? P.exc : P.fix, list = P[mode];
+  var oi = other.indexOf(n); if (oi >= 0) other.splice(oi,1);
+  var i = list.indexOf(n);
+  if (i >= 0) list.splice(i,1);
+  else {
+    if (mode === "fix" && list.length >= 5){ toast("고정수는 5개까지 고를 수 있어요"); return; }
+    if (mode === "exc" && list.length >= 30){ toast("제외수는 30개까지 고를 수 있어요"); return; }
+    list.push(n);
+  }
+  P.fix.sort(function(a,b){return a-b;}); P.exc.sort(function(a,b){return a-b;});
+  save(); renderPick();
+}
+function renderPick(){
+  var P = S.picks;
+  document.querySelectorAll("#pick button").forEach(function(b){
+    var n = +b.dataset.n;
+    b.className = P.fix.indexOf(n) >= 0 ? "fix" : P.exc.indexOf(n) >= 0 ? "exc" : "";
+  });
+  var h = "";
+  P.fix.forEach(function(n){ h += '<span class="chip fix">고정 ' + n + '</span>'; });
+  P.exc.forEach(function(n){ h += '<span class="chip exc">' + n + '</span>'; });
+  $("pickChips").innerHTML = h || '<span class="muted">고르지 않으면 엔진이 알아서 뽑아요</span>';
+}
+$("pickClear").onclick = function(){ S.picks.fix = []; S.picks.exc = []; save(); renderPick(); };
+
+/* ---------- 용지 ---------- */
+var LABELS = ["A","B","C","D","E"];
+function renderSlip(popIdx){
+  var box = $("slipBox"), lines = $("lines");
+  var games = (S.slip && S.slip.games) || [];
+  var h = '<div class="slip"><div class="sliphead"><span>제' + nextRound + '회</span><span>' + (games.length ? games.length + '게임' : '번호를 받아 보세요') + '</span></div><div class="games">';
+  for (var g=0; g<5; g++){
+    var nums = games[g] || [];
+    h += '<div class="game' + (nums.length ? '' : ' empty') + '"><div class="glabel">' + LABELS[g] + '</div><div class="gg">';
+    for (var n=1;n<=45;n++){
+      var on = nums.indexOf(n) >= 0;
+      var pop = on && popIdx !== false && popIdx.indexOf(g) >= 0;
+      h += '<div class="cell' + (on ? ' on' : '') + (pop ? ' pop' : '') + '"' + (pop ? ' style="animation-delay:' + (g*90 + nums.indexOf(n)*60) + 'ms"' : '') + '>' + n + '</div>';
+    }
+    h += '</div></div>';
+  }
+  box.innerHTML = h + '</div></div>';
+  $("copyBtn").style.display = games.length ? "block" : "none";
+  if (!games.length){ lines.style.display = "none"; return; }
+  lines.style.display = "block";
+  var fix = (S.slip && S.slip.fix) || [];
+  lines.innerHTML = games.map(function(nums, i){
+    return '<div class="line"><b>' + LABELS[i] + '</b><div class="nums">' + nums.map(function(n){
+      return '<span class="ball ' + ballClass(n) + (fix.indexOf(n) >= 0 ? ' fixd' : '') + '">' + n + '</span>';
+    }).join("") + '</div></div>';
+  }).join("");
+}
+function buy(count){
+  var cost = count * 1000;
+  if (S.lotto < cost){ toast("🎱 로또머니가 모자라요"); updateButtons(true); return; }
+  var fix = S.picks.fix.slice(), exc = S.picks.exc.slice();
+  var newSlip = count === 5 || !S.slip || S.slip.games.length >= 5 || S.slip.round !== nextRound;
+  var base = newSlip ? [] : S.slip.games.slice();
+  var avoid = base.map(function(x){ return x.join(","); });
+  var made = [];
+  for (var i=0;i<count;i++){
+    var c = draw(fix, exc, avoid);
+    if (!c){ toast("고른 조건으로는 번호를 만들 수 없어요. 고정수·제외수를 줄여 주세요"); return; }
+    made.push(c); avoid.push(c.join(","));
+  }
+  S.lotto -= cost;
+  S.slip = {round:nextRound, games: base.concat(made), fix:fix};
+  save();
+  var pops = []; for (var k=base.length; k<S.slip.games.length; k++) pops.push(k);
+  renderSlip(pops); renderWallet(true);
+}
+$("buy1").onclick = function(){ buy(1); };
+$("buy5").onclick = function(){ buy(5); };
+$("goEx").onclick = function(){ go("wallet"); };
+$("copyBtn").onclick = function(){
+  if (!S.slip) return;
+  var txt = "제" + S.slip.round + "회\n" + S.slip.games.map(function(g,i){ return LABELS[i] + " " + g.join(", "); }).join("\n");
+  function done(){ toast("번호를 복사했어요"); }
+  function fallback(){
+    var t = document.createElement("textarea"); t.value = txt; document.body.appendChild(t); t.select();
+    try { document.execCommand("copy"); done(); } catch(e){ toast("복사하지 못했어요"); } t.remove();
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fallback); else fallback();
+};
+
+/* ---------- 미니게임 공통 ---------- */
+var BETS = [1000, 5000, 10000];
+var bet = {odd:1000, dice:1000, house:1000};
+var busy = {};
+document.querySelectorAll(".bets").forEach(function(box){
+  var g = box.dataset.g;
+  BETS.forEach(function(v){
+    var b = document.createElement("button"); b.textContent = fmt(v); b.dataset.v = v;
+    if (v === bet[g]) b.className = "on";
+    b.onclick = function(){
+      bet[g] = v;
+      box.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); });
     };
-    if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
-    } else fallbackCopy(text, done);
-  }
-  function fallbackCopy(text, cb){
-    const ta = document.createElement('textarea');
-    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); cb(); } catch(e){}
-    document.body.removeChild(ta);
-  }
-  copyAllBtn.addEventListener('click', () => {
-    const text = lastSets.map((s,i) => String.fromCharCode(65+i) + '  ' + s.join(', ')).join('\n');
-    copyText(text, copyAllBtn);
+    box.appendChild(b);
   });
+});
+function take(amount){
+  if (S.game < amount){ toast("🪙 게임머니가 모자라요. 지갑에서 광고 보기로 채울 수 있어요"); return false; }
+  S.game -= amount; save(); renderWallet(false); return true;
+}
+function pay(amount){ if (amount > 0){ S.game += amount; save(); renderWallet(true); } }
+function say(el, cls, text){ el.className = "result " + cls; el.textContent = text; }
 
-  goBtn.addEventListener('click', () => {
-    const pool = [];
-    for (let n=1;n<=45;n++) if (!excluded.has(n)) pool.push(n);
+/* 구슬 홀짝: 1~44 (홀 22 · 짝 22), ×2 → 평균 정확히 100% */
+document.querySelectorAll("#g-odd [data-pick]").forEach(function(b){
+  b.onclick = function(){
+    if (busy.odd) return;
+    var amt = bet.odd, choice = +b.dataset.pick;
+    if (!take(amt)) return;
+    busy.odd = true;
+    var n = rint(44) + 1;
+    $("oddStage").innerHTML = '<div class="bigball rolling ' + ballClass(n) + '">' + n + '</div>';
+    say($("oddRes"), "", "");
+    setTimeout(function(){
+      if (n % 2 === choice){ pay(amt*2); say($("oddRes"), "win", n + "번 " + (n%2?"홀":"짝") + " · +" + fmt(amt*2)); }
+      else say($("oddRes"), "lose", n + "번 " + (n%2?"홀":"짝") + " · 아쉬워요");
+      busy.odd = false;
+    }, 1150);
+  };
+});
 
-    const weighted = !weightEl.disabled && weightEl.checked;
-    const freq = history ? history.freq : {};
-    const recent = history
-      ? history.draws.slice(-10).map(([,nums]) => [...nums].sort((a,b)=>a-b).join(','))
-      : [];
+/* 주사위 하이로우 */
+var PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function showDie(v){
+  var h = ""; for (var i=0;i<9;i++) h += '<i' + (PIPS[v].indexOf(i) >= 0 ? ' class="v"' : '') + '></i>';
+  $("die").innerHTML = h;
+}
+showDie(1);
+document.querySelectorAll("#g-dice [data-pick]").forEach(function(b){
+  b.onclick = function(){
+    if (busy.dice) return;
+    var amt = bet.dice, choice = b.dataset.pick;
+    if (!take(amt)) return;
+    busy.dice = true;
+    var v = rint(6) + 1, die = $("die"), k = 0;
+    die.classList.add("shake"); say($("diceRes"), "", "");
+    var iv = setInterval(function(){ showDie(rint(6)+1); if (++k > 9){
+      clearInterval(iv); die.classList.remove("shake"); showDie(v);
+      var hi = v >= 4;
+      if ((choice === "hi") === hi){ pay(amt*2); say($("diceRes"), "win", v + " · " + (hi?"하이":"로우") + " · +" + fmt(amt*2)); }
+      else say($("diceRes"), "lose", v + " · " + (hi?"하이":"로우") + " · 아쉬워요");
+      busy.dice = false;
+    }}, 80);
+  };
+});
 
-    const seen = new Set(), sets = [];
-    for (let i=0;i<setCount;i++){
-      const s = makeOne(pool, weighted, recent, freq, seen);
-      if (s) sets.push(s);
-    }
-    render(sets);
+/* 주택복권: 0~9 하나, ×10 */
+var houseDigit = null;
+(function(){
+  var g = $("digits");
+  for (var d=0; d<10; d++){
+    var b = document.createElement("button"); b.textContent = d; b.dataset.d = d;
+    b.onclick = function(){
+      houseDigit = +this.dataset.d;
+      g.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", +x.dataset.d === houseDigit); });
+    };
+    g.appendChild(b);
+  }
+})();
+$("housePlay").onclick = function(){
+  if (busy.house) return;
+  if (houseDigit === null){ toast("숫자를 하나 골라 주세요"); return; }
+  var amt = bet.house, mine = houseDigit;
+  if (!take(amt)) return;
+  busy.house = true;
+  var v = rint(10), reel = $("reel"), k = 0;
+  say($("houseRes"), "", "");
+  var iv = setInterval(function(){ reel.textContent = rint(10); if (++k > 14){
+    clearInterval(iv); reel.textContent = v;
+    if (v === mine){ pay(amt*10); say($("houseRes"), "win", "당첨! " + v + " · +" + fmt(amt*10)); }
+    else say($("houseRes"), "lose", "나온 숫자 " + v + " · 아쉬워요");
+    busy.house = false;
+  }}, 70);
+};
+
+/* 긁는 복권: 꽝 60% / 본전 25% / 2배 10% / 5배 4% / 대박 1% → 평균 정확히 100% */
+var SC = [{p:60,v:0,t:"꽝"},{p:25,v:1000,t:"본전"},{p:10,v:2000,t:"2배"},{p:4,v:5000,t:"5배"},{p:1,v:35000,t:"대박"}];
+var scState = null; // {prize, done}
+var cv = $("scCanvas"), cx = cv.getContext("2d");
+function scDraw(){
+  var r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  cv.width = r.width * dpr; cv.height = r.height * dpr;
+  cx.setTransform(dpr,0,0,dpr,0,0);
+  cx.globalCompositeOperation = "source-over";
+  var g = cx.createLinearGradient(0,0,r.width,r.height);
+  g.addColorStop(0,"#c9c9c9"); g.addColorStop(.5,"#ededed"); g.addColorStop(1,"#b5b5b5");
+  cx.fillStyle = g; cx.fillRect(0,0,r.width,r.height);
+  cx.fillStyle = "#8d8d8d"; cx.font = "700 15px sans-serif"; cx.textAlign = "center";
+  cx.fillText("손가락으로 긁어 보세요", r.width/2, r.height/2 + 5);
+}
+function scScratch(x, y){
+  cx.globalCompositeOperation = "destination-out";
+  cx.beginPath(); cx.arc(x, y, 18, 0, Math.PI*2); cx.fill();
+}
+function scCheck(){
+  var d = cx.getImageData(0,0,cv.width,cv.height).data, clear = 0, total = 0;
+  for (var i=3; i<d.length; i+=64){ total++; if (d[i] === 0) clear++; }
+  if (clear/total > 0.5) scFinish();
+}
+function scFinish(){
+  if (!scState || scState.done) return;
+  scState.done = true;
+  cx.clearRect(0,0,cv.width,cv.height);
+  $("scAll").disabled = true; $("scBuy").disabled = false;
+  var p = scState.prize;
+  if (p.v > 1000){ pay(p.v); say($("scRes"), "win", p.t + " · +" + fmt(p.v)); }
+  else if (p.v === 1000){ pay(p.v); say($("scRes"), "push", "본전 · " + fmt(p.v) + " 돌려받았어요"); }
+  else say($("scRes"), "lose", "꽝 · 다음 장을 노려 보세요");
+}
+$("scBuy").onclick = function(){
+  if (scState && !scState.done) return;
+  if (!take(1000)) return;
+  var r = rint(100), acc = 0, prize = SC[0];
+  for (var i=0;i<SC.length;i++){ acc += SC[i].p; if (r < acc){ prize = SC[i]; break; } }
+  scState = {prize:prize, done:false};
+  $("prizeT").textContent = prize.t;
+  $("prizeS").textContent = prize.v ? "🪙 " + fmt(prize.v) : "0";
+  $("scCover").style.display = "none";
+  say($("scRes"), "", "");
+  $("scBuy").disabled = true; $("scAll").disabled = false;
+  scDraw();
+};
+$("scAll").onclick = scFinish;
+(function(){
+  var down = false, moves = 0;
+  function pos(e){ var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  cv.addEventListener("pointerdown", function(e){ if (!scState || scState.done) return; down = true; cv.setPointerCapture(e.pointerId); var p = pos(e); scScratch(p[0], p[1]); });
+  cv.addEventListener("pointermove", function(e){ if (!down) return; var p = pos(e); scScratch(p[0], p[1]); if (++moves % 8 === 0) scCheck(); });
+  cv.addEventListener("pointerup", function(){ if (down){ down = false; scCheck(); } });
+  cv.addEventListener("pointercancel", function(){ down = false; });
+})();
+
+/* ---------- 지갑: 교환 ---------- */
+var exChoice = "all";
+var EXOPTS = [["10000","10,000"],["30000","30,000"],["50000","50,000"],["all","전부"]];
+(function(){
+  var box = $("exAmt");
+  EXOPTS.forEach(function(o){
+    var b = document.createElement("button"); b.textContent = o[1]; b.dataset.v = o[0];
+    if (o[0] === exChoice) b.className = "on";
+    b.onclick = function(){ exChoice = o[0]; box.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x === b); }); updateButtons(); };
+    box.appendChild(b);
   });
+})();
+function exAvail(){ return Math.max(0, S.game - BASE); }
+$("exGo").onclick = function(){
+  var av = exAvail(), amt = exChoice === "all" ? av : Math.min(+exChoice, av);
+  if (amt <= 0){ toast("게임머니가 100,000을 넘어야 바꿀 수 있어요"); return; }
+  S.game -= amt; S.lotto += amt; save();
+  renderWallet(true); floatNum("🎱 +" + fmt(amt));
+};
 
-  // 초기값: 5세트 선택 상태로 시작
-  seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === String(setCount) ? 'true' : 'false'));
-  refreshControls();
-  loadHistory();
+/* ---------- 지갑: 광고 보기 ---------- */
+$("adGo").onclick = function(){
+  if (S.game >= BASE) return;
+  var ad = $("ad"), c = 5;
+  $("adCount").textContent = c; ad.classList.add("show");
+  var iv = setInterval(function(){
+    c--;
+    if (c > 0){ $("adCount").textContent = c; return; }
+    clearInterval(iv); ad.classList.remove("show");
+    var add = Math.min(50000, BASE - S.game);
+    if (add > 0){ S.game += add; save(); floatNum("+" + fmt(add)); renderWallet(true); }
+  }, 1000);
+};
+
+/* ---------- 버튼 상태 ---------- */
+function updateButtons(force){
+  $("buy1").disabled = false; $("buy5").disabled = false;
+  $("needEx").style.display = (S.lotto < 5000 || force) ? "block" : "none";
+  $("goEx").textContent = S.lotto < 1000 ? "로또머니가 비었어요 · 게임머니로 교환하기" : "게임머니로 교환하기";
+  var av = exAvail();
+  $("exAvail").textContent = fmt(av);
+  $("exGo").disabled = av <= 0;
+  $("adGo").disabled = S.game >= BASE;
+  $("adGo").textContent = S.game >= BASE ? "게임머니가 100,000 이상이에요" : "광고 보기 (+" + fmt(Math.min(50000, BASE - S.game)) + ")";
+}
+
+/* ---------- 출석 보상 ---------- */
+function attend(){
+  var today = kstDate();
+  if (S.lastAttend === today) return;
+  var first = !S.lastAttend;
+  S.lastAttend = today; S.lotto += 5000; save();
+  setTimeout(function(){
+    toast(first ? "환영해요! 오늘의 출석 🎱 +5,000" : "오늘의 출석 🎱 +5,000");
+    renderWallet(true);
+  }, 400);
+}
+
+/* ---------- 카톡 인앱 안내 ---------- */
+if (/KAKAOTALK/i.test(navigator.userAgent)) $("inapp").style.display = "block";
+
+/* ---------- 시작 ---------- */
+setRound(); renderPick(); renderSlip(false); renderWallet(false);
+attend(); loadData();
 })();
 </script>
 </body>
