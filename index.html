@@ -106,7 +106,21 @@ h3{font-size:15px;margin:0 0 10px}
 .die i.v{visibility:visible}
 .shake{animation:shake .12s linear infinite}
 @keyframes shake{0%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}100%{transform:rotate(-8deg)}}
-.reel{font-size:46px;font-weight:900;font-variant-numeric:tabular-nums;width:70px;height:76px;border-radius:12px;background:#fff;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center}
+i.ic{display:inline-block;width:1.05em;height:1.05em;border-radius:50%;vertical-align:-.16em;position:relative;flex:none}
+i.ic.coin{background:radial-gradient(circle at 32% 28%,#fff6c4 0 12%,#ffd23f 30%,#f0a500 72%,#c98200 100%);box-shadow:inset 0 0 0 .09em #d68f00}
+i.ic.coin::after{content:"";position:absolute;inset:.22em;border-radius:50%;border:.07em solid rgba(160,100,0,.55)}
+i.ic.lball{background:radial-gradient(circle at 32% 28%,#fff 0 10%,#ff8a7a 28%,#ef3b3b 70%,#b81f2a 100%)}
+i.ic.lball::after{content:"";position:absolute;left:30%;top:30%;width:40%;height:40%;border-radius:50%;background:#fff;opacity:.92}
+nav i.ic{width:22px;height:22px}
+nav button:not(.on) i.ic{filter:grayscale(1);opacity:.6}
+.stage.wheel{height:270px;background:#f7f6f2}
+.wheelbox{width:250px;height:250px;position:relative}
+.wheelrot{width:100%;height:100%;transition:transform 3.2s cubic-bezier(.12,.7,.18,1)}
+.wheelrot svg{width:100%;height:100%;display:block}
+.dart{opacity:0}
+.dart.hit{animation:dart .28s cubic-bezier(.3,1.4,.6,1) forwards}
+@keyframes dart{from{opacity:0;transform:translateY(-70px)}to{opacity:1;transform:translateY(0)}}
+.sec.win{filter:brightness(1.15) saturate(1.3)}
 .digits{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
 .digits button{background:#f4f3ef;border-radius:10px;padding:10px 0;font-weight:800;font-size:16px}
 .digits button.on{background:var(--ink);color:#fff}
@@ -168,8 +182,8 @@ nav button.on .ic{filter:none;opacity:1}
     <div class="hrow">
       <div class="brand">로또번호추천<small>베타</small></div>
       <div class="wallets">
-        <div class="wal" id="wGame">🪙 0</div>
-        <div class="wal" id="wLotto">🎱 0</div>
+        <div class="wal" id="wGame"><i class="ic coin"></i> <span>0</span></div>
+        <div class="wal" id="wLotto"><i class="ic lball"></i> <span>0</span></div>
       </div>
     </div>
   </div>
@@ -200,8 +214,8 @@ nav button.on .ic{filter:none;opacity:1}
       <div>
         <div class="card">
           <div class="row">
-            <button class="btn ghost" id="buy1">1게임 받기<br><span class="muted">🎱 1,000</span></button>
-            <button class="btn" id="buy5">한 장 받기 (5게임)<br><span style="opacity:.7;font-weight:500;font-size:13px">🎱 5,000</span></button>
+            <button class="btn ghost" id="buy1">1게임 받기<br><span class="muted"><i class="ic lball"></i> 1,000</span></button>
+            <button class="btn" id="buy5">한 장 받기 (5게임)<br><span style="opacity:.7;font-weight:500;font-size:13px"><i class="ic lball"></i> 5,000</span></button>
           </div>
           <div id="needEx" style="display:none;margin-top:8px"><button class="btn blue" id="goEx">게임머니로 교환하기</button></div>
           <div style="margin-top:12px" id="slipBox"></div>
@@ -215,10 +229,10 @@ nav button.on .ic{filter:none;opacity:1}
   <!-- 게임 -->
   <section class="tab" id="tab-game">
     <h2>미니게임</h2>
-    <div class="muted">🪙 게임머니로 즐겨요. 따면 100,000 넘는 만큼 🎱 로또머니로 바꿀 수 있어요.</div>
+    <div class="muted"><i class="ic coin"></i> 게임머니로 즐겨요. 따면 100,000 넘는 만큼 <i class="ic lball"></i> 로또머니로 바꿀 수 있어요.</div>
     <div class="games4">
       <div class="card gcard" id="g-odd">
-        <h3>구슬 홀짝 <span>맞히면 ×2</span></h3>
+        <h3>구슬 홀짝 <span>맞히면 2배로 돌려받기</span></h3>
         <div class="bets" data-g="odd"></div>
         <div class="stage" id="oddStage"><div class="muted">추첨기에서 구슬이 굴러 나와요</div></div>
         <div class="result" id="oddRes"></div>
@@ -227,7 +241,7 @@ nav button.on .ic{filter:none;opacity:1}
       </div>
 
       <div class="card gcard" id="g-dice">
-        <h3>주사위 하이로우 <span>맞히면 ×2</span></h3>
+        <h3>주사위 하이로우 <span>맞히면 2배로 돌려받기</span></h3>
         <div class="bets" data-g="dice"></div>
         <div class="stage"><div class="die" id="die"></div></div>
         <div class="result" id="diceRes"></div>
@@ -235,16 +249,16 @@ nav button.on .ic{filter:none;opacity:1}
       </div>
 
       <div class="card gcard" id="g-house">
-        <h3>주택복권 <span>맞히면 ×10</span></h3>
+        <h3>주택복권 <span>맞히면 10배로 돌려받기</span></h3>
         <div class="bets" data-g="house"></div>
         <div class="digits" id="digits"></div>
-        <div class="stage"><div class="reel" id="reel">?</div></div>
+        <div class="stage wheel"><div class="wheelbox"><div class="wheelrot" id="wheelRot"></div></div></div>
         <div class="result" id="houseRes"></div>
-        <button class="btn" id="housePlay">추첨하기</button>
+        <button class="btn" id="housePlay">원판 돌리고 화살 쏘기</button>
       </div>
 
       <div class="card gcard" id="g-scratch">
-        <h3>긁는 복권 <span>한 장 🪙 1,000</span></h3>
+        <h3>긁는 복권 <span>한 장 <i class="ic coin"></i> 1,000</span></h3>
         <div class="scratch" id="scratch">
           <div class="prize"><div class="t" id="prizeT"></div><div class="s" id="prizeS"></div></div>
           <canvas id="scCanvas"></canvas>
@@ -267,12 +281,12 @@ nav button.on .ic{filter:none;opacity:1}
   <section class="tab" id="tab-wallet">
     <h2>지갑</h2>
     <div class="card">
-      <div class="bal"><span>🪙 게임머니</span><span class="v" id="vGame">0</span></div>
-      <div class="bal"><span>🎱 로또머니</span><span class="v" id="vLotto">0</span></div>
+      <div class="bal"><span><i class="ic coin"></i> 게임머니</span><span class="v" id="vGame">0</span></div>
+      <div class="bal"><span><i class="ic lball"></i> 로또머니</span><span class="v" id="vLotto">0</span></div>
     </div>
 
     <div class="card">
-      <h3>🪙 → 🎱 교환하기</h3>
+      <h3><i class="ic coin"></i> → <i class="ic lball"></i> 교환하기</h3>
       <div class="muted">게임머니는 100,000을 넘는 만큼만 바꿀 수 있어요. 로또머니는 게임머니로 바꿀 수 없어요.</div>
       <div style="margin-top:10px;font-weight:700">지금 바꿀 수 있는 양: <span id="exAvail">0</span></div>
       <div class="amt" id="exAmt"></div>
@@ -288,7 +302,7 @@ nav button.on .ic{filter:none;opacity:1}
     <div class="card">
       <h3>알아 두세요</h3>
       <ul class="help" style="padding-left:18px;margin:0">
-        <li>매일 처음 들어오면 🎱 5,000을 드려요.</li>
+        <li>매일 처음 들어오면 <i class="ic lball"></i> 5,000을 드려요.</li>
         <li>게임머니와 로또머니는 이 앱 안에서만 쓰는 숫자예요. 살 수도, 돈이나 상품으로 바꿀 수도 없어요.</li>
         <li>기록은 이 브라우저에만 저장돼요. 브라우저를 바꾸거나 기록을 지우면 처음부터 시작해요.</li>
         <li>폰 홈 화면에 추가하면 앱처럼 쓸 수 있어요. 크롬은 메뉴(⋮) → 홈 화면에 추가, 사파리는 공유 → 홈 화면에 추가.</li>
@@ -299,7 +313,7 @@ nav button.on .ic{filter:none;opacity:1}
 
 <div class="note">재미와 참고용이며 당첨을 보장하지 않습니다. 로또 구매는 만 19세 이상만 가능합니다.</div>
 <nav>
-  <button class="on" data-tab="num"><span class="ic">🎱</span>번호</button>
+  <button class="on" data-tab="num"><i class="ic lball"></i>번호</button>
   <button data-tab="game"><span class="ic">🎲</span>게임</button>
   <button data-tab="wallet"><span class="ic">👛</span>지갑</button>
 </nav>
@@ -314,6 +328,7 @@ nav button.on .ic{filter:none;opacity:1}
 <script>
 (function(){
 "use strict";
+var IC_C = '<i class="ic coin"></i>', IC_B = '<i class="ic lball"></i>';
 
 /* ---------- 저장 ---------- */
 var KEY = "lottoRec.v2";
@@ -344,7 +359,7 @@ function rint(n){ // 0..n-1, crypto 사용
 }
 var toastT;
 function toast(msg){
-  var t = $("toast"); t.textContent = msg; t.classList.add("show");
+  var t = $("toast"); t.innerHTML = msg; t.classList.add("show");
   clearTimeout(toastT); toastT = setTimeout(function(){ t.classList.remove("show"); }, 2400);
 }
 function ballClass(n){ return n<=10?"b1":n<=20?"b2":n<=30?"b3":n<=40?"b4":"b5"; }
@@ -356,23 +371,23 @@ function renderWallet(animate){
   ["game","lotto"].forEach(function(k){
     var target = S[k], from = shown[k];
     var top = $(k==="game"?"wGame":"wLotto"), big = $(k==="game"?"vGame":"vLotto");
-    var icon = k==="game"?"🪙 ":"🎱 ";
+    
     if (!animate || from === target){
-      shown[k] = target; top.textContent = icon + fmt(target); big.textContent = fmt(target); return;
+      shown[k] = target; top.lastElementChild.textContent = fmt(target); big.textContent = fmt(target); return;
     }
     var t0 = performance.now(), dur = 900;
     top.classList.remove("bump"); void top.offsetWidth; top.classList.add("bump");
     (function step(now){
       var p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
       var v = from + (target - from) * e;
-      top.textContent = icon + fmt(v); big.textContent = fmt(v);
+      top.lastElementChild.textContent = fmt(v); big.textContent = fmt(v);
       if (p < 1) requestAnimationFrame(step); else shown[k] = target;
     })(t0);
   });
   updateButtons();
 }
 function floatNum(text){
-  var f = document.createElement("div"); f.className = "floatnum"; f.textContent = text;
+  var f = document.createElement("div"); f.className = "floatnum"; f.innerHTML = text;
   document.body.appendChild(f); setTimeout(function(){ f.remove(); }, 1700);
 }
 
@@ -564,7 +579,7 @@ function renderSlip(popIdx){
 }
 function buy(count){
   var cost = count * 1000;
-  if (S.lotto < cost){ toast("🎱 로또머니가 모자라요"); updateButtons(true); return; }
+  if (S.lotto < cost){ toast(IC_B + " 로또머니가 모자라요"); updateButtons(true); return; }
   var fix = S.picks.fix.slice(), exc = S.picks.exc.slice();
   var newSlip = count === 5 || !S.slip || S.slip.games.length >= 5 || S.slip.round !== nextRound;
   var base = newSlip ? [] : S.slip.games.slice();
@@ -612,11 +627,13 @@ document.querySelectorAll(".bets").forEach(function(box){
   });
 });
 function take(amount){
-  if (S.game < amount){ toast("🪙 게임머니가 모자라요. 지갑에서 광고 보기로 채울 수 있어요"); return false; }
+  if (S.game < amount){ toast(IC_C + " 게임머니가 모자라요. 지갑에서 광고 보기로 채울 수 있어요"); return false; }
   S.game -= amount; save(); renderWallet(false); return true;
 }
 function pay(amount){ if (amount > 0){ S.game += amount; save(); renderWallet(true); } }
 function say(el, cls, text){ el.className = "result " + cls; el.textContent = text; }
+function won(amt, mult){ return fmt(amt*mult) + " 받음 (건 " + fmt(amt) + " → +" + fmt(amt*(mult-1)) + ")"; }
+function lost(amt){ return "아쉬워요 (−" + fmt(amt) + ")"; }
 
 /* 구슬 홀짝: 1~44 (홀 22 · 짝 22), ×2 → 평균 정확히 100% */
 document.querySelectorAll("#g-odd [data-pick]").forEach(function(b){
@@ -629,8 +646,8 @@ document.querySelectorAll("#g-odd [data-pick]").forEach(function(b){
     $("oddStage").innerHTML = '<div class="bigball rolling ' + ballClass(n) + '">' + n + '</div>';
     say($("oddRes"), "", "");
     setTimeout(function(){
-      if (n % 2 === choice){ pay(amt*2); say($("oddRes"), "win", n + "번 " + (n%2?"홀":"짝") + " · +" + fmt(amt*2)); }
-      else say($("oddRes"), "lose", n + "번 " + (n%2?"홀":"짝") + " · 아쉬워요");
+      if (n % 2 === choice){ pay(amt*2); say($("oddRes"), "win", n + "번 " + (n%2?"홀":"짝") + " · " + won(amt,2)); }
+      else say($("oddRes"), "lose", n + "번 " + (n%2?"홀":"짝") + " · " + lost(amt));
       busy.odd = false;
     }, 1150);
   };
@@ -654,8 +671,8 @@ document.querySelectorAll("#g-dice [data-pick]").forEach(function(b){
     var iv = setInterval(function(){ showDie(rint(6)+1); if (++k > 9){
       clearInterval(iv); die.classList.remove("shake"); showDie(v);
       var hi = v >= 4;
-      if ((choice === "hi") === hi){ pay(amt*2); say($("diceRes"), "win", v + " · " + (hi?"하이":"로우") + " · +" + fmt(amt*2)); }
-      else say($("diceRes"), "lose", v + " · " + (hi?"하이":"로우") + " · 아쉬워요");
+      if ((choice === "hi") === hi){ pay(amt*2); say($("diceRes"), "win", v + " " + (hi?"하이":"로우") + " · " + won(amt,2)); }
+      else say($("diceRes"), "lose", v + " " + (hi?"하이":"로우") + " · " + lost(amt));
       busy.dice = false;
     }}, 80);
   };
@@ -674,20 +691,49 @@ var houseDigit = null;
     g.appendChild(b);
   }
 })();
+/* 원판: 0~9 열 칸, 한 칸 36도. 화살이 꽂힌 칸이 결과 */
+var WCOL = ["#ef4444","#f59e0b","#eab308","#22c55e","#14b8a6","#3b82f6","#6366f1","#a855f7","#ec4899","#f97316"];
+var wheelAngle = 0;
+function buildWheel(){
+  var svg = '<svg viewBox="-160 -160 320 320" xmlns="http://www.w3.org/2000/svg">';
+  svg += '<circle r="128" fill="#1d1d1f"/>';
+  for (var i=0;i<10;i++){
+    var a0 = (i*36-18-90)*Math.PI/180, a1 = (i*36+18-90)*Math.PI/180, r = 120;
+    svg += '<path class="sec" id="sec'+i+'" d="M0 0 L'+(r*Math.cos(a0)).toFixed(2)+' '+(r*Math.sin(a0)).toFixed(2)+' A'+r+' '+r+' 0 0 1 '+(r*Math.cos(a1)).toFixed(2)+' '+(r*Math.sin(a1)).toFixed(2)+' Z" fill="'+WCOL[i]+'" stroke="#fff" stroke-width="2"/>';
+    svg += '<text transform="rotate('+(i*36)+') translate(0,-86)" text-anchor="middle" dominant-baseline="central" font-size="30" font-weight="900" fill="#fff" style="paint-order:stroke" stroke="rgba(0,0,0,.25)" stroke-width="3">'+i+'</text>';
+  }
+  for (var j=0;j<10;j++) svg += '<circle transform="rotate('+(j*36+18)+') translate(0,-124)" r="3.5" fill="#ffd23f"/>';
+  svg += '<circle r="22" fill="#fff" stroke="#1d1d1f" stroke-width="4"/><circle r="7" fill="#1d1d1f"/>';
+  svg += '<g id="dartRot"><g class="dart" id="dart">'
+      +  '<line x1="0" y1="-62" x2="0" y2="-152" stroke="#3b2a1a" stroke-width="5" stroke-linecap="round"/>'
+      +  '<path d="M0 -50 L-8 -66 L8 -66 Z" fill="#444"/>'
+      +  '<path d="M0 -128 L-12 -150 L-3 -150 L0 -140 L3 -150 L12 -150 Z" fill="#ef4444"/>'
+      +  '</g></g></svg>';
+  $("wheelRot").innerHTML = svg;
+}
+buildWheel();
 $("housePlay").onclick = function(){
   if (busy.house) return;
   if (houseDigit === null){ toast("숫자를 하나 골라 주세요"); return; }
   var amt = bet.house, mine = houseDigit;
   if (!take(amt)) return;
   busy.house = true;
-  var v = rint(10), reel = $("reel"), k = 0;
+  var v = rint(10), rot = $("wheelRot"), dart = $("dart");
   say($("houseRes"), "", "");
-  var iv = setInterval(function(){ reel.textContent = rint(10); if (++k > 14){
-    clearInterval(iv); reel.textContent = v;
-    if (v === mine){ pay(amt*10); say($("houseRes"), "win", "당첨! " + v + " · +" + fmt(amt*10)); }
-    else say($("houseRes"), "lose", "나온 숫자 " + v + " · 아쉬워요");
+  document.querySelectorAll(".sec").forEach(function(x){ x.classList.remove("win"); });
+  dart.classList.remove("hit"); void dart.getBoundingClientRect();
+  // 화살 위치: v칸 안에서 살짝 흔들리게
+  var jitter = (rint(21) - 10);
+  $("dartRot").setAttribute("transform", "rotate(" + (v*36 + jitter) + ")");
+  wheelAngle += 360*6 + rint(360);
+  rot.style.transform = "rotate(" + wheelAngle + "deg)";
+  setTimeout(function(){ dart.classList.add("hit"); }, 700);   // 돌아가는 원판에 화살이 꽂힘
+  setTimeout(function(){
+    $("sec"+v).classList.add("win");
+    if (v === mine){ pay(amt*10); say($("houseRes"), "win", "화살이 " + v + "에 꽂혔어요! · " + won(amt,10)); }
+    else say($("houseRes"), "lose", "화살이 " + v + "에 꽂혔어요 · " + lost(amt));
     busy.house = false;
-  }}, 70);
+  }, 3300);
 };
 
 /* 긁는 복권: 꽝 60% / 본전 25% / 2배 10% / 5배 4% / 대박 1% → 평균 정확히 100% */
@@ -720,9 +766,9 @@ function scFinish(){
   cx.clearRect(0,0,cv.width,cv.height);
   $("scAll").disabled = true; $("scBuy").disabled = false;
   var p = scState.prize;
-  if (p.v > 1000){ pay(p.v); say($("scRes"), "win", p.t + " · +" + fmt(p.v)); }
+  if (p.v > 1000){ pay(p.v); say($("scRes"), "win", p.t + " · " + won(1000, p.v/1000)); }
   else if (p.v === 1000){ pay(p.v); say($("scRes"), "push", "본전 · " + fmt(p.v) + " 돌려받았어요"); }
-  else say($("scRes"), "lose", "꽝 · 다음 장을 노려 보세요");
+  else say($("scRes"), "lose", "꽝 · " + lost(1000));
 }
 $("scBuy").onclick = function(){
   if (scState && !scState.done) return;
@@ -731,7 +777,7 @@ $("scBuy").onclick = function(){
   for (var i=0;i<SC.length;i++){ acc += SC[i].p; if (r < acc){ prize = SC[i]; break; } }
   scState = {prize:prize, done:false};
   $("prizeT").textContent = prize.t;
-  $("prizeS").textContent = prize.v ? "🪙 " + fmt(prize.v) : "0";
+  $("prizeS").innerHTML = prize.v ? IC_C + " " + fmt(prize.v) : "0";
   $("scCover").style.display = "none";
   say($("scRes"), "", "");
   $("scBuy").disabled = true; $("scAll").disabled = false;
@@ -764,7 +810,7 @@ $("exGo").onclick = function(){
   var av = exAvail(), amt = exChoice === "all" ? av : Math.min(+exChoice, av);
   if (amt <= 0){ toast("게임머니가 100,000을 넘어야 바꿀 수 있어요"); return; }
   S.game -= amt; S.lotto += amt; save();
-  renderWallet(true); floatNum("🎱 +" + fmt(amt));
+  renderWallet(true); floatNum(IC_B + " +" + fmt(amt));
 };
 
 /* ---------- 지갑: 광고 보기 ---------- */
@@ -800,7 +846,7 @@ function attend(){
   var first = !S.lastAttend;
   S.lastAttend = today; S.lotto += 5000; save();
   setTimeout(function(){
-    toast(first ? "환영해요! 오늘의 출석 🎱 +5,000" : "오늘의 출석 🎱 +5,000");
+    toast(first ? "환영해요! 오늘의 출석 " + IC_B + " +5,000" : "오늘의 출석 " + IC_B + " +5,000");
     renderWallet(true);
   }, 400);
 }
